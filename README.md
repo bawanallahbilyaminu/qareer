@@ -38,4 +38,8 @@ The people in the tests are made up. Tests never submit an application to a real
 - Do not try to get around robot checks or site blocks, and follow each site's robots.txt.
 - Never commit keys, signing files or anyone's real CV.
 
+## Licence
+
+Qareer is free software under the [GNU General Public License 3.0](LICENSE): use it, change it and share it, and keep the code of any version you share open too.
+
 Licences of the bundled libraries are in `app/src/main/assets/www/vendor/` and `fonts/`.
