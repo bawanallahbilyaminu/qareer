@@ -1,0 +1,257 @@
+{
+ "title": "Community Associate: Lagos ",
+ "location": {
+  "name": "Lagos, Nigeria"
+ },
+ "questions": [
+  {
+   "description": null,
+   "label": "First Name",
+   "required": true,
+   "fields": [
+    {
+     "name": "first_name",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Last Name",
+   "required": true,
+   "fields": [
+    {
+     "name": "last_name",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Email",
+   "required": true,
+   "fields": [
+    {
+     "name": "email",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Phone",
+   "required": true,
+   "fields": [
+    {
+     "name": "phone",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Resume/CV",
+   "required": true,
+   "fields": [
+    {
+     "name": "resume",
+     "type": "input_file",
+     "values": []
+    },
+    {
+     "name": "resume_text",
+     "type": "textarea",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": "<p>(max 200 words)</p>",
+   "label": "What interests and excites you about joining ALX?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722382",
+     "type": "textarea",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "When would you be available to join us? ",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722383",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "What is your gross annual salary expectation (in USD)?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722384",
+     "type": "textarea",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "How did you hear about the role?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722385",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "LinkedIn",
+       "value": 655177828
+      },
+      {
+       "label": "Facebook",
+       "value": 655177829
+      },
+      {
+       "label": "Instagram",
+       "value": 655177830
+      },
+      {
+       "label": "Twitter",
+       "value": 655177831
+      },
+      {
+       "label": "Sand Staff (please specify below)",
+       "value": 655177832
+      },
+      {
+       "label": "Company Website",
+       "value": 655177833
+      },
+      {
+       "label": "Job Career Website (please specify below)",
+       "value": 655177834
+      },
+      {
+       "label": "AL Group",
+       "value": 655177835
+      },
+      {
+       "label": "Media (please specify below)",
+       "value": 655177836
+      },
+      {
+       "label": "Other",
+       "value": 655177837
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "If you selected Other, ALX staff or Media, please specify",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722386",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Country of Origin.",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722387",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Country of Residence.",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722388",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Do you have the right to work in your current country of residence (without sponsorship from ALX)?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_64722389",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Yes",
+       "value": 1
+      },
+      {
+       "label": "No",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "location_questions": [
+  {
+   "description": null,
+   "label": "Longitude",
+   "required": true,
+   "fields": [
+    {
+     "name": "longitude",
+     "type": "input_hidden",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Latitude",
+   "required": true,
+   "fields": [
+    {
+     "name": "latitude",
+     "type": "input_hidden",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Location",
+   "required": true,
+   "fields": [
+    {
+     "name": "location",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  }
+ ]
+}

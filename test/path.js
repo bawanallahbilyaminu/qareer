@@ -1,0 +1,52 @@
+// The whole path: questions -> job -> AI key -> CV and letter -> practice form -> person finishes and submits.
+const { start, check, ME } = require('./harness'), fs = require('fs');
+const shots = process.argv[2];
+const aiReply = (a, S) => {
+  const b = JSON.parse(a.body), p = b.contents[0].parts[0].text; let r;
+  if (/QUESTIONS:/.test(p)) { const q = JSON.parse(p.split('QUESTIONS:\n')[1].split('\n\nThese questions')[0]); S.asked = q; r = { answers: q.map(x => /why/i.test(x.question) ? { id: x.id, answer: 'I visit homes in Kano and talk with mothers about vaccines, so this work is close to what I do now. I doubled uptake by 300 percent.', pick: [] } : { id: x.id, answer: '', pick: [] }) }; }
+  else r = { headline: 'Community health worker with field experience', pitch: { why: 'x', hire: 'I know this work.', about: '' }, gaps: ['Motorcycle licence'], summary: 'Public health graduate with field experience in Kano.', work: [{ i: 0, bullets: ['Visited 40 homes each week to talk with mothers about vaccines.', 'Raised vaccine uptake by 65 percent.', 'Wrote weekly reports in Microsoft Excel.'] }], skills: ['Community outreach', 'Microsoft Excel', 'Python'], letter: ['I am applying for the Field Officer position.', 'I hold a B.Sc. in Public Health and have completed my NYSC. I managed 12 staff.', 'I am ready for an interview.'], subject: 'Application for Field Officer' };
+  return { status: 200, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(r) + '\n```' }] } }] }) };
+};
+(async () => {
+  const S = await start({ aiReply, shots }), ui = S.ui;
+  await S.until(async () => /Could not reach/.test(await S.text()), 'offline note'); check('offline: says so and still shows the practice job', /Field Officer/.test(await S.text()));
+  await S.shot('01-jobs');
+  await S.tap('Add your CV'); await S.shot('02-start'); await S.tap('No, ask me questions');
+  await S.tap('Next', true); check('quiz: name is needed', /Please write/.test(await S.text()));
+  await S.set('f_first', 'Amina'); await S.set('f_last', 'Sani'); await S.set('f_phone', '0803 123'); await S.tap('Next', true); check('quiz: bad phone is refused', /Check the phone/.test(await S.text()));
+  await S.set('f_phone', '+234 803 123 4567'); await S.set('f_email', ME.email); await S.shot('03-quiz-name'); await S.tap('Next', true);
+  await S.set('f_stateHome', 'Kano'); await S.set('f_city', 'Kano'); await S.set('f_address', ME.address); await S.set('f_stateOrigin', 'Kano'); await S.set('f_lga', 'Nasarawa'); await S.shot('04-quiz-home'); await S.tap('Next', true);
+  await S.tap('Female', true); await S.set('f_dob', ME.dob); await S.tap('Single', true); await S.shot('05-quiz-about'); await S.tap('Next', true);
+  await S.set('f_qual0', 'B.Sc.'); await S.set('f_course0', 'Public Health'); await S.set('f_school0', ME.edu[0].school); await S.set('f_grade0', 'Second Class Upper'); await S.set('f_from0', '2017'); await S.set('f_to0', '2021'); await S.shot('06-quiz-edu', true); await S.tap('Next', true);
+  await S.tap('Yes, I finished'); await S.shot('07-quiz-nysc'); await S.tap('Next', true);
+  await S.set('f_title0', 'Field Assistant'); await S.set('f_org0', ME.work[0].org); await S.set('f_from0', '2023-02'); await S.tap('I still work here'); await S.set('f_tasks0', ME.work[0].tasks); await S.shot('08-quiz-work', true); await S.tap('Next', true);
+  await S.set('f_skills', 'Microsoft Excel, Report writing, Community outreach'); await S.set('f_languages', 'Hausa, English'); await S.tap('Next', true);
+  await S.shot('08b-quiz-goal', true); check('quiz: suggests jobs from the work and course', /Field Assistant/.test(await S.text()) && /Community Health Worker/.test(await S.text())); await S.tap('Community Health Worker'); await S.tap('Field Assistant');
+  await S.set('f_like', 'I enjoy helping mothers keep their children healthy'); await S.set('f_proud', 'I got 3 villages to accept vaccines after they had refused'); await S.tap('Done', true); await S.sleep(400);
+  const m = S.store.me; check('details saved', m.first === 'Amina' && m.phone === '08031234567' && m.lga === 'Nasarawa' && m.nysc === 'done' && m.work[0].now && m.work[0].title === 'Field Assistant' && m.skills.length === 3 && m.gender === 'female' && m.wants.join('|') === 'Community Health Worker|Field Assistant' && /villages/.test(m.proud), m);
+  await S.tap('Field Officer'); await S.shot('09-job', true); let x = await S.text(); check('job: fits, with reasons', /This job fits you/.test(x) && /You live in Kano/.test(x) && /You have your NYSC/.test(x) && /You speak Hausa/.test(x), x.slice(0, 500));
+  await S.tap('Prepare my application'); await S.shot('10-ai', true); check('asks to connect free AI first', /Connect your free AI/.test(await S.text()));
+  await S.set('key', 'BADKEY-BADKEY-BADKEY-BADKEY'); await S.tap('Connect', true); await S.until(async () => /did not accept/.test(await S.text()), 'bad key note'); check('bad key is refused and not kept', !S.key);
+  await S.set('key', 'TEST-KEY-1234567890-abcdefghij'); await S.tap('Connect', true);
+  await S.until(async () => /are ready/.test(await S.text()), 'ready screen', 25000); await S.sleep(900); await S.shot('11-ready', true);
+  const sentToAi = S.ai.map(a => a.body).join(' '); check('AI never gets name, phone, email, address or birth date', !/Amina|Sani\b|8031234567|amina\.sani|Zoo Road|1999-04-12/.test(sentToAi), sentToAi.match(/.{30}(Amina|Sani\b|8031234567|amina\.sani|Zoo Road|1999-04-12).{20}/));
+  const app = S.store.apps[0]; fs.mkdirSync('/tmp/out', { recursive: true }); for (const n in S.files) fs.writeFileSync('/tmp/out/' + n, S.files[n]);
+  check('files are named for the employer', app.cv === 'Amina-Sani-CV-Savannah-Health-Initiati.pdf' || /^Amina-Sani-CV-[\w-]+\.pdf$/.test(app.cv), app.cv); check('made-up number removed from the letter', !/12 staff/.test(app.letter) && /B\.Sc\. in Public Health/.test(app.letter), app.letter);
+  check('ready screen: says what the advert wants and the details lack', /Motorcycle licence/.test(await S.text())); check('Google accepts the first request', S.ai.length === 1, S.ai.length);
+  await S.tap('Read letter'); await S.shot('12-letter'); await S.tap('Save', true); await S.tap('Fill the form for me');
+  await S.until(() => S.bar && / answers filled/.test(S.bar.title), 'form filled', 30000);
+  const v = await S.jobPage().evaluate(() => { const o = {}; document.querySelectorAll('input:not([type=radio]):not([type=checkbox]),select,textarea').forEach(e => o[e.id] = e.type === 'file' ? [...e.files].map(f => f.name + ':' + f.size).join() : e.value); o.radio = [...document.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked')].map(e => e.parentNode.textContent.trim()); o.still = !!document.querySelector('form'); return o; });
+  console.log(JSON.stringify(v), '\n  bar:', JSON.stringify(S.bar)); if (shots) await S.jobPage().screenshot({ path: shots + '/13-form.png', fullPage: true });
+  check('form: facts', v.a1 === 'Amina Sani' && v.a2 === ME.email && v.a3 === '08031234567' && v.a4 === ME.dob && v.a5 === 'Kano' && v.a6 === 'Nassarawa' && v.a7 === ME.address && v.a8 === "Bachelor's degree" && v.a9 === 'Public Health' && v.b1 === 'Second Class Upper', v);
+  check('form: choices', v.radio.join('|') === 'Female|Completed|English|Hausa', v.radio); check('form: experience range', v.b2 === '3 - 5 years', v.b2);
+  check('form: AI answer, without its made-up number', /mothers about vaccines/.test(v.b3) && !/300/.test(v.b3), v.b3); check('form: CV and letter attached', v.b4.startsWith(app.cv) && v.b5.startsWith(app.letterFile), [v.b4, v.b5]);
+  check('form: start date and promise are left to the person', v.b6 === '' && !v.radio.some(r => /confirm/.test(r)) && /2 need you/.test(S.bar.sub), S.bar); check('form: not submitted', v.still);
+  await S.event('jobButton'); await S.sleep(900); check('Show me scrolls to it', await S.jobPage().evaluate(() => { const r = document.getElementById('b6').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }));
+  await S.jobPage().select('#b6', 'Yes'); await S.jobPage().evaluate(() => document.getElementById('b7').scrollIntoView({ block: 'center' })); await S.jobPage().click('#b7');
+  await S.until(() => /Check every answer/.test(S.bar.sub), 'bar updates after the person answers'); check('bar: nothing left', true);
+  await S.jobPage().evaluate(() => document.querySelector('button').scrollIntoView({ block: 'center' })); await S.jobPage().click('button[type=submit]'); await S.until(() => /looks like it was sent/i.test(S.bar.title), 'thanks noticed'); check('thank-you page noticed', true);
+  await S.event('jobButton'); await S.until(async () => /That was practice/.test(await S.text()), 'practice note'); await S.shot('14-practice-done'); await S.tap('Done', true); await S.sleep(300);
+  await S.tap('Applied'); await S.shot('15-applied'); await S.tap('My details'); await S.shot('16-me', true); await S.tap('Jobs', true); await S.tap('Hausa', true); await S.shot('17-hausa');
+  check('Hausa screen', /Ayyuka a Najeriya/.test(await S.text())); check('no errors in the app', !S.errors.length, S.errors);
+  await S.stop();
+})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

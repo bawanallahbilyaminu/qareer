@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Qareer</string>
+    <color name="indigo">#1E2A78</color>
+    <color name="mango">#FFB21A</color>
+    <color name="ink">#14183A</color>
+    <color name="pale">#F3F4FC</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/indigo</item>
+        <item name="android:statusBarColor">@color/indigo</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:colorAccent">@color/indigo</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

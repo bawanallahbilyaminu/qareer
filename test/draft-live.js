@@ -1,0 +1,8 @@
+// Real drafts for "Help me write this answer". Usage: PERSON=<private person.json> node test/draft-live.js
+const gem = require('./gemini'), { start } = require('./harness'), fs = require('fs'), d = JSON.parse(fs.readFileSync(process.env.PERSON));
+const P = 'In 1-2 sentences, how will your computer and router stay powered during a physical outage?', T = [[P, 'i have solar no problem'], [P, 'ina da solar da inverter, wutar ba ta daukewa'], [P, ''], ['Tell us about a time you worked with a difficult stakeholder.', 'one director no gree with my numbers, i sit with am show am the data he later agree'], ['Why are you leaving your current job?', 'contract don finish'], ['How would you handle duplicate records in a dataset?', ''], ['What motivates you?', ''], [P, 'make it sound more formal', 'I have solar at home so there is no problem.']];
+(async () => {
+  const S = await start({ real: gem, key: gem.KEY, store: { v: 1, lang: 'en', aiOk: true, ais: ['google'], me: d.me, cv: d.cv, answers: {}, links: [], apps: [], jobs: { at: Date.now(), list: [], src: {} } } }), job = { title: 'Remote Operations Assistant', org: 'Example Ltd', where: 'Remote', text: 'Keep records, prepare reports and support the team online during working hours.' };
+  await S.sleep(500); const out = await Promise.all(T.map(([q, note, was]) => S.ui.evaluate((q, note, was, job) => AI.draft({ id: 1, label: q, kind: 'text', type: 'textarea' }, job, Store.d.me, { note, was: was || '' }).catch(e => ({ err: e.code })), q, note, was, job)));
+  T.forEach((t, i) => console.log('\nQ ' + t[0] + '\nN ' + t[1] + '\nA ' + JSON.stringify(out[i]))); await S.stop();
+})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

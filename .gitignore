@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+node_modules/
+__pycache__/
+# Never commit keys or personal files
+signing.properties
+*.p12
+*.jks
+*.keystore
+.env*
+*.apk
+*.aab
+private*/

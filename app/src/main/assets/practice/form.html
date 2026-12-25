@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Officer application (practice)</title>
+<style>
+body{margin:0;font:16px/1.45 sans-serif;color:#1c2433;background:#fff}
+main{padding:20px;max-width:640px;margin:auto}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:28px 0 0}
+.p{background:#e8f3ec;border-radius:10px;padding:12px 14px;margin:14px 0}
+label,legend{display:block;font-weight:600;margin:16px 0 5px;padding:0}
+fieldset{border:0;margin:0;padding:0} fieldset label,.c{font-weight:400;margin:8px 0;display:flex;align-items:center}
+fieldset input,.c input{width:22px;height:22px;margin:0 10px 0 0;flex:none}
+input:not([type=radio]):not([type=checkbox]),select,textarea{box-sizing:border-box;width:100%;min-height:46px;border:1px solid #9aa5b8;border-radius:8px;padding:8px 10px;font:inherit;background:#fff}
+textarea{min-height:110px} button{width:100%;min-height:54px;border:0;border-radius:10px;background:#1b6b45;color:#fff;font:600 18px sans-serif;margin:26px 0 40px}
+</style>
+</head>
+<body>
+<main>
+<h1>Field Officer application</h1>
+<div>Savannah Health Initiative</div>
+<div class="p">This is a practice form. It is not a real job, and nothing you put here leaves your phone.</div>
+<form id="f">
+<label for="a1">Full name *</label><input id="a1" name="fullname" required>
+<label for="a2">Email address *</label><input id="a2" type="email" required>
+<label for="a3">Phone number *</label><input id="a3" type="tel" required>
+<fieldset><legend>Gender *</legend><label><input type="radio" name="gender" value="M" required>Male</label><label><input type="radio" name="gender" value="F">Female</label></fieldset>
+<label for="a4">Date of birth *</label><input id="a4" type="date" required>
+<label for="a5">State of origin *</label><select id="a5" required><option value="">Select state</option></select>
+<label for="a6">LGA of origin *</label><select id="a6" required><option value="">Select LGA</option></select>
+<label for="a7">Residential address *</label><input id="a7" required>
+<label for="a8">Highest qualification *</label><select id="a8" required><option value="">Please select</option><option>SSCE</option><option>OND/NCE</option><option>HND</option><option>Bachelor's degree</option><option>Master's degree</option><option>PhD</option></select>
+<label for="a9">Course of study *</label><input id="a9" required>
+<label for="b1">Class of degree</label><select id="b1"><option value="">Please select</option><option>First Class</option><option>Second Class Upper</option><option>Second Class Lower</option><option>Third Class</option><option>Pass</option></select>
+<fieldset><legend>NYSC status *</legend><label><input type="radio" name="nysc" required>Completed</label><label><input type="radio" name="nysc">Exempted</label><label><input type="radio" name="nysc">Not yet</label></fieldset>
+<label for="b2">Years of work experience *</label><select id="b2" required><option value="">Please select</option><option>Less than 1 year</option><option>1 - 2 years</option><option>3 - 5 years</option><option>More than 5 years</option></select>
+<fieldset><legend>Languages you speak</legend><label><input type="checkbox" name="lang">English</label><label><input type="checkbox" name="lang">Hausa</label><label><input type="checkbox" name="lang">Fulfulde</label><label><input type="checkbox" name="lang">Kanuri</label></fieldset>
+<label for="b3">Why do you want this job? *</label><textarea id="b3" maxlength="600" required></textarea>
+<label for="b4">Upload your CV (PDF or Word) *</label><input id="b4" type="file" accept=".pdf,.doc,.docx" required>
+<label for="b5">Upload your cover letter</label><input id="b5" type="file" accept=".pdf,.doc,.docx">
+<label for="b6">Can you start on 1 February? *</label><select id="b6" required><option value="">Choose your answer</option><option>Yes</option><option>No</option></select>
+<label class="c"><input type="checkbox" id="b7" required>I confirm that everything here is true *</label>
+<button type="submit">Submit application</button>
+</form>
+</main>
+<script src="form.js"></script>
+</body>
+</html>

@@ -1,0 +1,1512 @@
+{
+ "title": "Nigeria IT Operations and Tech Innovation Lead",
+ "location": {
+  "name": "Minna, Nigeria or  Lafia, Nigeria"
+ },
+ "questions": [
+  {
+   "description": null,
+   "label": "First Name",
+   "required": true,
+   "fields": [
+    {
+     "name": "first_name",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Last Name",
+   "required": true,
+   "fields": [
+    {
+     "name": "last_name",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Email",
+   "required": true,
+   "fields": [
+    {
+     "name": "email",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Phone",
+   "required": false,
+   "fields": [
+    {
+     "name": "phone",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Resume/CV",
+   "required": true,
+   "fields": [
+    {
+     "name": "resume",
+     "type": "input_file",
+     "values": []
+    },
+    {
+     "name": "resume_text",
+     "type": "textarea",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Are you a former One Acre Fund staff member?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751375",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Yes",
+       "value": 1
+      },
+      {
+       "label": "No",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Has a staff member referred or had a conversation with you about this job?\n",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751376",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Yes",
+       "value": 1
+      },
+      {
+       "label": "No",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "If so, please enter their name(s) here.",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751377",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": "<p>(255 characters max)</p>",
+   "label": "Why do you want to work with One Acre Fund?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751378",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": "<p><em>Please select all that apply.</em></p>",
+   "label": "Where did you hear about One Acre Fund?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751379[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "LinkedIn Job Posting/ Offres d'emploi LinkedIn",
+       "value": 764426255
+      },
+      {
+       "label": "LinkedIn Article/ Article LinkedIn",
+       "value": 764426256
+      },
+      {
+       "label": "Google/Internet Search /Recherche Google/Internet",
+       "value": 764426257
+      },
+      {
+       "label": "Direct experience with our program (from a client, office, shop, vehicle, etc.)/ Exp\u00e9rience directe avec notre programme (d'un client,  bureau, magasin,et  d'un v\u00e9hicule, etc.)",
+       "value": 764426258
+      },
+      {
+       "label": "A member of the One Acre Fund Recruitment Team reached out to me/Un membre de l'\u00e9quipe de recrutement de One Acre Fund m'a contact\u00e9 pour me pr\u00e9senter notre programme, que ce soit depuis un client, un bureau, un magasin, un v\u00e9hicule, etc.",
+       "value": 764426259
+      },
+      {
+       "label": "Current or past One Acre Fund staff member/Membre actuel ou ancien du personnel de One Acre Fund",
+       "value": 764426260
+      },
+      {
+       "label": "Other personal or professional connection (non-One Acre Fund staff member)/Autre lien personnel ou professionnel (non membre du personnel de One Acre Fund)",
+       "value": 764426261
+      },
+      {
+       "label": "Online Job Board (Idealist.org, university job board, etc.)/ Site d\u2019offres d\u2019emploi en ligne (Idealist.org, site d\u2019emploi universitaire, etc.)",
+       "value": 764426262
+      },
+      {
+       "label": "Online or print article or blog post/  Article en ligne ou imprim\u00e9, ou billet de blog",
+       "value": 764426263
+      },
+      {
+       "label": "Facebook",
+       "value": 764426264
+      },
+      {
+       "label": "One Acre Fund event (Meet the Recruiter, presentation, networking happy hour, etc.)/ \u00c9v\u00e9nement One Acre Fund (Rencontre avec le recruteur, pr\u00e9sentation, s\u00e9ance de r\u00e9seautage, etc.)",
+       "value": 764426265
+      },
+      {
+       "label": "Instagram\\",
+       "value": 764426266
+      },
+      {
+       "label": "When Females Lead (WFL) - (AKA Eagles Women Empowerment Zambia)",
+       "value": 764426267
+      },
+      {
+       "label": "GEN-KAZI - BrighterMonday",
+       "value": 764426268
+      },
+      {
+       "label": "Other (please specify below)/ Autre (veuillez pr\u00e9ciser ci-dessous)",
+       "value": 764426269
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "If you selected Other, please specify.",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751380",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "How many years of full-time work experience do you have?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751381",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Less Than 2 Years of Experience",
+       "value": 764426270
+      },
+      {
+       "label": "2-5 Years of Experience",
+       "value": 764426271
+      },
+      {
+       "label": "5-10 Years of Experience",
+       "value": 764426272
+      },
+      {
+       "label": "10-15 Years of Experience",
+       "value": 764426273
+      },
+      {
+       "label": "15+ Years of Experience",
+       "value": 764426274
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": "<p style=\"padding-left: 30px;\"><em>Professional working proficiency is defined as the ability to use the language as part of normal professional duties with accurate comprehension and communication (written and verbal). <a href=\"https://oneacrefund.nl/documents/287/Definition_of_Language_Proficiency.pdf\" target=\"_blank\" rel=\"noopener\">Definition of Language Proficiency Skills</a>.&nbsp;</em></p>",
+   "label": "Please select the languages in which you have professional working proficiency (Level 3) or higher.",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751382[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "English",
+       "value": 764426275
+      },
+      {
+       "label": "Swahili",
+       "value": 764426276
+      },
+      {
+       "label": "Amharic",
+       "value": 764426277
+      },
+      {
+       "label": "Wolaytigna",
+       "value": 764426278
+      },
+      {
+       "label": "Afaan Oromo",
+       "value": 764426279
+      },
+      {
+       "label": "French",
+       "value": 764426280
+      },
+      {
+       "label": "Kinyarwanda",
+       "value": 764426281
+      },
+      {
+       "label": "Kirundi",
+       "value": 764426282
+      },
+      {
+       "label": "Luganda",
+       "value": 764426283
+      },
+      {
+       "label": "Chichewa",
+       "value": 764426284
+      },
+      {
+       "label": "Hindi",
+       "value": 764426285
+      },
+      {
+       "label": "German",
+       "value": 764426286
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Education: What is the highest degree or qualification you currently hold?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751383",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Doctorate/Professional / Doctorat/Professionnel (JD, LLB, PhD)",
+       "value": 764426287
+      },
+      {
+       "label": "Master's Degree/ Ma\u00eetrise (M.A.,M.S, M.Phil)",
+       "value": 764426288
+      },
+      {
+       "label": "Post-graduate Diploma/Certification/ Dipl\u00f4me/certification d'\u00e9tudes sup\u00e9rieures",
+       "value": 764426289
+      },
+      {
+       "label": "Bachelor's/First Degree /Bachelier /Premier cycle  (e.g. BA, BS, B.Com)",
+       "value": 764426290
+      },
+      {
+       "label": "Diploma/Certificate /Dipl\u00f4me / Certificat",
+       "value": 764426291
+      },
+      {
+       "label": "Secondary School Completion/ Fin des \u00e9tudes secondaires",
+       "value": 764426292
+      },
+      {
+       "label": "Some Primary/Secondary School/\u00c9tudes primaires/ Etudes secondaires",
+       "value": 764426293
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Describe a time when you implemented a new idea, process, or intervention in your team or organization. What was your approach, and what impact did it have?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70753201",
+     "type": "textarea",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": "<p><em>Please note work authorization in most of our countries of operation includes passport holders only. One Acre Fund is often, though not always, able to sponsor visas for international candidates.</em></p>",
+   "label": "In compliance with local law, all persons hired will be required to verify identity and eligibility to work in our countries of operation and to complete the required employment eligibility verification forms upon hire. Please select your passport country to help us understand your work authorization status. \n",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751384[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "Burundi",
+       "value": 764426294
+      },
+      {
+       "label": "Ethiopia",
+       "value": 764426295
+      },
+      {
+       "label": "India",
+       "value": 764426296
+      },
+      {
+       "label": "Kenya",
+       "value": 764426297
+      },
+      {
+       "label": "Nigeria",
+       "value": 764426298
+      },
+      {
+       "label": "Malawi",
+       "value": 764426299
+      },
+      {
+       "label": "Rwanda",
+       "value": 764426300
+      },
+      {
+       "label": "Tanzania",
+       "value": 764426301
+      },
+      {
+       "label": "Uganda",
+       "value": 764426302
+      },
+      {
+       "label": "United States of America",
+       "value": 764426303
+      },
+      {
+       "label": "Zambia",
+       "value": 764426304
+      },
+      {
+       "label": "Afghanistan",
+       "value": 764426305
+      },
+      {
+       "label": "Albania",
+       "value": 764426306
+      },
+      {
+       "label": "Algeria",
+       "value": 764426307
+      },
+      {
+       "label": "Andorra",
+       "value": 764426308
+      },
+      {
+       "label": "Angola",
+       "value": 764426309
+      },
+      {
+       "label": "Anguilla",
+       "value": 764426310
+      },
+      {
+       "label": "Antigua and Barbuda",
+       "value": 764426311
+      },
+      {
+       "label": "Argentina",
+       "value": 764426312
+      },
+      {
+       "label": "Armenia",
+       "value": 764426313
+      },
+      {
+       "label": "Australia",
+       "value": 764426314
+      },
+      {
+       "label": "Austria",
+       "value": 764426315
+      },
+      {
+       "label": "Azerbaijan",
+       "value": 764426316
+      },
+      {
+       "label": "Bahamas",
+       "value": 764426317
+      },
+      {
+       "label": "Bahrain",
+       "value": 764426318
+      },
+      {
+       "label": "Bangladesh",
+       "value": 764426319
+      },
+      {
+       "label": "Barbados",
+       "value": 764426320
+      },
+      {
+       "label": "Belarus",
+       "value": 764426321
+      },
+      {
+       "label": "Belgium",
+       "value": 764426322
+      },
+      {
+       "label": "Belize",
+       "value": 764426323
+      },
+      {
+       "label": "Benin",
+       "value": 764426324
+      },
+      {
+       "label": "Bermuda",
+       "value": 764426325
+      },
+      {
+       "label": "Bhutan",
+       "value": 764426326
+      },
+      {
+       "label": "Bolivia",
+       "value": 764426327
+      },
+      {
+       "label": "Bosnia and Herzegovina",
+       "value": 764426328
+      },
+      {
+       "label": "Botswana",
+       "value": 764426329
+      },
+      {
+       "label": "Brazil",
+       "value": 764426330
+      },
+      {
+       "label": "British Virgin Islands",
+       "value": 764426331
+      },
+      {
+       "label": "Brunei",
+       "value": 764426332
+      },
+      {
+       "label": "Bulgaria",
+       "value": 764426333
+      },
+      {
+       "label": "Burkina Faso",
+       "value": 764426334
+      },
+      {
+       "label": "Cambodia",
+       "value": 764426335
+      },
+      {
+       "label": "Cameroon",
+       "value": 764426336
+      },
+      {
+       "label": "Canada",
+       "value": 764426337
+      },
+      {
+       "label": "Cape Verde",
+       "value": 764426338
+      },
+      {
+       "label": "Cayman Islands",
+       "value": 764426339
+      },
+      {
+       "label": "Central African Republic",
+       "value": 764426340
+      },
+      {
+       "label": "Chad",
+       "value": 764426341
+      },
+      {
+       "label": "Chile",
+       "value": 764426342
+      },
+      {
+       "label": "China",
+       "value": 764426343
+      },
+      {
+       "label": "Colombia",
+       "value": 764426344
+      },
+      {
+       "label": "Comoros",
+       "value": 764426345
+      },
+      {
+       "label": "Cook Islands",
+       "value": 764426346
+      },
+      {
+       "label": "Costa Rica",
+       "value": 764426347
+      },
+      {
+       "label": "Croatia",
+       "value": 764426348
+      },
+      {
+       "label": "Cuba",
+       "value": 764426349
+      },
+      {
+       "label": "Cyprus",
+       "value": 764426350
+      },
+      {
+       "label": "Czech Republic",
+       "value": 764426351
+      },
+      {
+       "label": "Democratic Republic of the Congo",
+       "value": 764426352
+      },
+      {
+       "label": "Denmark",
+       "value": 764426353
+      },
+      {
+       "label": "Djibouti",
+       "value": 764426354
+      },
+      {
+       "label": "Dominican Republic",
+       "value": 764426355
+      },
+      {
+       "label": "Ecuador",
+       "value": 764426356
+      },
+      {
+       "label": "Egypt",
+       "value": 764426357
+      },
+      {
+       "label": "El Salvador",
+       "value": 764426358
+      },
+      {
+       "label": "Equatorial Guinea",
+       "value": 764426359
+      },
+      {
+       "label": "Eritrea",
+       "value": 764426360
+      },
+      {
+       "label": "Estonia",
+       "value": 764426361
+      },
+      {
+       "label": "Eswatini",
+       "value": 764426362
+      },
+      {
+       "label": "Faroe Islands",
+       "value": 764426363
+      },
+      {
+       "label": "Federated States of Micronesia",
+       "value": 764426364
+      },
+      {
+       "label": "Fiji",
+       "value": 764426365
+      },
+      {
+       "label": "Finland",
+       "value": 764426366
+      },
+      {
+       "label": "France",
+       "value": 764426367
+      },
+      {
+       "label": "Gabon",
+       "value": 764426368
+      },
+      {
+       "label": "Gambia",
+       "value": 764426369
+      },
+      {
+       "label": "Georgia",
+       "value": 764426370
+      },
+      {
+       "label": "Germany",
+       "value": 764426371
+      },
+      {
+       "label": "Ghana",
+       "value": 764426372
+      },
+      {
+       "label": "Gibraltar",
+       "value": 764426373
+      },
+      {
+       "label": "Greece",
+       "value": 764426374
+      },
+      {
+       "label": "Greenland",
+       "value": 764426375
+      },
+      {
+       "label": "Grenada",
+       "value": 764426376
+      },
+      {
+       "label": "Guam",
+       "value": 764426377
+      },
+      {
+       "label": "Guatemala",
+       "value": 764426378
+      },
+      {
+       "label": "Guinea",
+       "value": 764426379
+      },
+      {
+       "label": "Guinea-Bissau",
+       "value": 764426380
+      },
+      {
+       "label": "Guyana",
+       "value": 764426381
+      },
+      {
+       "label": "Haiti",
+       "value": 764426382
+      },
+      {
+       "label": "Honduras",
+       "value": 764426383
+      },
+      {
+       "label": "Hong Kong",
+       "value": 764426384
+      },
+      {
+       "label": "Hungary",
+       "value": 764426385
+      },
+      {
+       "label": "Iceland",
+       "value": 764426386
+      },
+      {
+       "label": "Indonesia",
+       "value": 764426387
+      },
+      {
+       "label": "Iran",
+       "value": 764426388
+      },
+      {
+       "label": "Iraq",
+       "value": 764426389
+      },
+      {
+       "label": "Ireland",
+       "value": 764426390
+      },
+      {
+       "label": "Israel",
+       "value": 764426391
+      },
+      {
+       "label": "Italy",
+       "value": 764426392
+      },
+      {
+       "label": "Ivory Coast",
+       "value": 764426393
+      },
+      {
+       "label": "Jamaica",
+       "value": 764426394
+      },
+      {
+       "label": "Japan",
+       "value": 764426395
+      },
+      {
+       "label": "Jordan",
+       "value": 764426396
+      },
+      {
+       "label": "Kazakhstan",
+       "value": 764426397
+      },
+      {
+       "label": "Kiribati",
+       "value": 764426398
+      },
+      {
+       "label": "Kosovo",
+       "value": 764426399
+      },
+      {
+       "label": "Kuwait",
+       "value": 764426400
+      },
+      {
+       "label": "Kyrgyzstan",
+       "value": 764426401
+      },
+      {
+       "label": "Laos",
+       "value": 764426402
+      },
+      {
+       "label": "Latvia",
+       "value": 764426403
+      },
+      {
+       "label": "Lebanon",
+       "value": 764426404
+      },
+      {
+       "label": "Lesotho",
+       "value": 764426405
+      },
+      {
+       "label": "Liberia",
+       "value": 764426406
+      },
+      {
+       "label": "Libya",
+       "value": 764426407
+      },
+      {
+       "label": "Liechtenstein",
+       "value": 764426408
+      },
+      {
+       "label": "Lithuania",
+       "value": 764426409
+      },
+      {
+       "label": "Luxembourg",
+       "value": 764426410
+      },
+      {
+       "label": "Macau",
+       "value": 764426411
+      },
+      {
+       "label": "Macedonia",
+       "value": 764426412
+      },
+      {
+       "label": "Madagascar",
+       "value": 764426413
+      },
+      {
+       "label": "Malaysia",
+       "value": 764426414
+      },
+      {
+       "label": "Maldives",
+       "value": 764426415
+      },
+      {
+       "label": "Mali",
+       "value": 764426416
+      },
+      {
+       "label": "Malta",
+       "value": 764426417
+      },
+      {
+       "label": "Marshall Islands",
+       "value": 764426418
+      },
+      {
+       "label": "Martinique",
+       "value": 764426419
+      },
+      {
+       "label": "Mauritania",
+       "value": 764426420
+      },
+      {
+       "label": "Mauritius",
+       "value": 764426421
+      },
+      {
+       "label": "Mexico",
+       "value": 764426422
+      },
+      {
+       "label": "Moldova",
+       "value": 764426423
+      },
+      {
+       "label": "Monaco",
+       "value": 764426424
+      },
+      {
+       "label": "Mongolia",
+       "value": 764426425
+      },
+      {
+       "label": "Montenegro",
+       "value": 764426426
+      },
+      {
+       "label": "Montserrat",
+       "value": 764426427
+      },
+      {
+       "label": "Morocco",
+       "value": 764426428
+      },
+      {
+       "label": "Mozambique",
+       "value": 764426429
+      },
+      {
+       "label": "Myanmar",
+       "value": 764426430
+      },
+      {
+       "label": "Namibia",
+       "value": 764426431
+      },
+      {
+       "label": "Nauru",
+       "value": 764426432
+      },
+      {
+       "label": "Nepal",
+       "value": 764426433
+      },
+      {
+       "label": "Netherlands",
+       "value": 764426434
+      },
+      {
+       "label": "New Zealand",
+       "value": 764426435
+      },
+      {
+       "label": "Nicaragua",
+       "value": 764426436
+      },
+      {
+       "label": "Niue",
+       "value": 764426437
+      },
+      {
+       "label": "North Korea",
+       "value": 764426438
+      },
+      {
+       "label": "Northern Ireland",
+       "value": 764426439
+      },
+      {
+       "label": "Norway",
+       "value": 764426440
+      },
+      {
+       "label": "Oman",
+       "value": 764426441
+      },
+      {
+       "label": "Pakistan",
+       "value": 764426442
+      },
+      {
+       "label": "Palau",
+       "value": 764426443
+      },
+      {
+       "label": "Palestine",
+       "value": 764426444
+      },
+      {
+       "label": "Panama",
+       "value": 764426445
+      },
+      {
+       "label": "Papua New Guinea",
+       "value": 764426446
+      },
+      {
+       "label": "Paraguay",
+       "value": 764426447
+      },
+      {
+       "label": "Peru",
+       "value": 764426448
+      },
+      {
+       "label": "Philippines",
+       "value": 764426449
+      },
+      {
+       "label": "Pitcairn Islands",
+       "value": 764426450
+      },
+      {
+       "label": "Poland",
+       "value": 764426451
+      },
+      {
+       "label": "Portugal",
+       "value": 764426452
+      },
+      {
+       "label": "Puerto Rico",
+       "value": 764426453
+      },
+      {
+       "label": "Qatar",
+       "value": 764426454
+      },
+      {
+       "label": "Republic of the Congo",
+       "value": 764426455
+      },
+      {
+       "label": "Republic of the Niger",
+       "value": 764426456
+      },
+      {
+       "label": "Romania",
+       "value": 764426457
+      },
+      {
+       "label": "Russia",
+       "value": 764426458
+      },
+      {
+       "label": "Saint Helena, Ascension and Tristan da Cunha",
+       "value": 764426459
+      },
+      {
+       "label": "Saint Kitts and Nevis",
+       "value": 764426460
+      },
+      {
+       "label": "Saint Lucia",
+       "value": 764426461
+      },
+      {
+       "label": "Saint Vincent and the Grenadines",
+       "value": 764426462
+      },
+      {
+       "label": "Samoa",
+       "value": 764426463
+      },
+      {
+       "label": "San Marino",
+       "value": 764426464
+      },
+      {
+       "label": "Sao Tom and Principe",
+       "value": 764426465
+      },
+      {
+       "label": "Saudi Arabia",
+       "value": 764426466
+      },
+      {
+       "label": "Scotland",
+       "value": 764426467
+      },
+      {
+       "label": "Senegal",
+       "value": 764426468
+      },
+      {
+       "label": "Serbia",
+       "value": 764426469
+      },
+      {
+       "label": "Seychelles",
+       "value": 764426470
+      },
+      {
+       "label": "Sierra Leone",
+       "value": 764426471
+      },
+      {
+       "label": "Singapore",
+       "value": 764426472
+      },
+      {
+       "label": "Slovakia",
+       "value": 764426473
+      },
+      {
+       "label": "Slovenia",
+       "value": 764426474
+      },
+      {
+       "label": "Solomon Islands",
+       "value": 764426475
+      },
+      {
+       "label": "Somalia",
+       "value": 764426476
+      },
+      {
+       "label": "South Africa",
+       "value": 764426477
+      },
+      {
+       "label": "South Korea",
+       "value": 764426478
+      },
+      {
+       "label": "South Sudan",
+       "value": 764426479
+      },
+      {
+       "label": "Spain",
+       "value": 764426480
+      },
+      {
+       "label": "Sri Lanka",
+       "value": 764426481
+      },
+      {
+       "label": "Sudan",
+       "value": 764426482
+      },
+      {
+       "label": "Suriname",
+       "value": 764426483
+      },
+      {
+       "label": "Sweden",
+       "value": 764426484
+      },
+      {
+       "label": "Switzerland",
+       "value": 764426485
+      },
+      {
+       "label": "Syria",
+       "value": 764426486
+      },
+      {
+       "label": "Taiwan",
+       "value": 764426487
+      },
+      {
+       "label": "Tajikistan",
+       "value": 764426488
+      },
+      {
+       "label": "Thailand",
+       "value": 764426489
+      },
+      {
+       "label": "Timor-Leste",
+       "value": 764426490
+      },
+      {
+       "label": "Togo",
+       "value": 764426491
+      },
+      {
+       "label": "Tonga",
+       "value": 764426492
+      },
+      {
+       "label": "Trinidad and Tobago",
+       "value": 764426493
+      },
+      {
+       "label": "Tunisia",
+       "value": 764426494
+      },
+      {
+       "label": "Turkey",
+       "value": 764426495
+      },
+      {
+       "label": "Turkmenistan",
+       "value": 764426496
+      },
+      {
+       "label": "Turks and Caicos Islands",
+       "value": 764426497
+      },
+      {
+       "label": "Tuvalu",
+       "value": 764426498
+      },
+      {
+       "label": "Ukraine",
+       "value": 764426499
+      },
+      {
+       "label": "United Arab Emirates",
+       "value": 764426500
+      },
+      {
+       "label": "United Kingdom",
+       "value": 764426501
+      },
+      {
+       "label": "Uruguay",
+       "value": 764426502
+      },
+      {
+       "label": "Uzbekistan",
+       "value": 764426503
+      },
+      {
+       "label": "Vanuatu",
+       "value": 764426504
+      },
+      {
+       "label": "Vatican City",
+       "value": 764426505
+      },
+      {
+       "label": "Venezuela",
+       "value": 764426506
+      },
+      {
+       "label": "Vietnam",
+       "value": 764426507
+      },
+      {
+       "label": "Wales",
+       "value": 764426508
+      },
+      {
+       "label": "Wallis and Futuna",
+       "value": 764426509
+      },
+      {
+       "label": "Yemen",
+       "value": 764426510
+      },
+      {
+       "label": "Zimbabwe",
+       "value": 764426511
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "If you have any additional information to share regarding your work authorization, please describe it here:",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751385",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "What is your National Youth Service Corps (NYSC) status?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751386",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Completed",
+       "value": 764426512
+      },
+      {
+       "label": "Exempted",
+       "value": 764426513
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Please upload your NYSC Certificate (Discharge or Exemption Letter)",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751387",
+     "type": "input_file",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": "<p><em>One Acre Fund maintains a strong policy of equal opportunity employment. The following information is used to determine if our equal employment opportunity efforts are reaching all segments of the population. Individuals seeking employment at One Acre Fund are considered without regard to race, color, religion, sex, sexual orientation or identity, national origin, age, disability, veteran status, or any other protected status. Answering this question is voluntary. There will be no impact on your application whether or not you choose not to answer this question.&nbsp;</em></p>",
+   "label": "What is your gender?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751388",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Woman",
+       "value": 764426514
+      },
+      {
+       "label": "Man",
+       "value": 764426515
+      },
+      {
+       "label": "Prefer not to say",
+       "value": 764426516
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Would you like to receive monthly email updates on One Acre Fund's latest career opportunities?",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751389",
+     "type": "multi_value_single_select",
+     "values": [
+      {
+       "label": "Yes",
+       "value": 1
+      },
+      {
+       "label": "No",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": "<p>We'll use this information to send you open roles and updates that are relevant to your field.&nbsp;</p>",
+   "label": "What is your primary profession or area of expertise?\n",
+   "required": false,
+   "fields": [
+    {
+     "name": "question_70751390[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "Accounting & Finance",
+       "value": 764426517
+      },
+      {
+       "label": "Administrative",
+       "value": 764426518
+      },
+      {
+       "label": "Agriculture, Agronomy and Soil Science",
+       "value": 764426519
+      },
+      {
+       "label": "Business Development",
+       "value": 764426520
+      },
+      {
+       "label": "Consulting",
+       "value": 764426521
+      },
+      {
+       "label": "Data Science",
+       "value": 764426522
+      },
+      {
+       "label": "Digital, Marketing & Communication",
+       "value": 764426523
+      },
+      {
+       "label": "Government and Advocacy",
+       "value": 764426524
+      },
+      {
+       "label": "Engineering",
+       "value": 764426525
+      },
+      {
+       "label": "Entrepreneurship",
+       "value": 764426526
+      },
+      {
+       "label": "Human Resources",
+       "value": 764426527
+      },
+      {
+       "label": "Information Technology",
+       "value": 764426528
+      },
+      {
+       "label": "Insurance",
+       "value": 764426529
+      },
+      {
+       "label": "Legal",
+       "value": 764426530
+      },
+      {
+       "label": "Monitoring and Evaluation",
+       "value": 764426531
+      },
+      {
+       "label": "Operations",
+       "value": 764426532
+      },
+      {
+       "label": "Product Management",
+       "value": 764426533
+      },
+      {
+       "label": "Program and Project Management",
+       "value": 764426534
+      },
+      {
+       "label": "Purchasing, Supply Chain and Logistics",
+       "value": 764426535
+      },
+      {
+       "label": "Research",
+       "value": 764426536
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "AI Use Statement: We expect candidates to engage personally and authentically in interviews and assessments. While AI tools can be useful, responses should reflect your own thinking and experience and not be AI-generated. Please ensure your responses reflect your own ideas and personal experiences.",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751391[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "Acknowledge/Confirm",
+       "value": 764426537
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": "<p>Here is a link to the <strong><span style=\"text-decoration: underline;\"><a href=\"https://oneacrefund.org/one-acre-fund-privacy-policy/\" target=\"_blank\" rel=\"noopener\">One Acre Fund Privacy Policy</a>.</span></strong></p>",
+   "label": "Any Personal Data (for example, your name, location, email address, and telephone number) you submit through this application will be used by OAF, including to conduct background, reference, and other relevant checks with and through third parties, in accordance with the OAF Privacy Policy that's linked below. Do you consent to the processing of your data in accordance with the OAF Privacy Policy?",
+   "required": true,
+   "fields": [
+    {
+     "name": "question_70751392[]",
+     "type": "multi_value_multi_select",
+     "values": [
+      {
+       "label": "Yes, I consent.",
+       "value": 764426538
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "location_questions": [
+  {
+   "description": null,
+   "label": "Longitude",
+   "required": false,
+   "fields": [
+    {
+     "name": "longitude",
+     "type": "input_hidden",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Latitude",
+   "required": false,
+   "fields": [
+    {
+     "name": "latitude",
+     "type": "input_hidden",
+     "values": []
+    }
+   ]
+  },
+  {
+   "description": null,
+   "label": "Location",
+   "required": false,
+   "fields": [
+    {
+     "name": "location",
+     "type": "input_text",
+     "values": []
+    }
+   ]
+  }
+ ]
+}

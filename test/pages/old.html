@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Careers</title></head><body>
+<!-- An older company page: a table, labels not connected to fields, split dates, a search box and a newsletter form. -->
+<form action="/search"><input name="q" placeholder="Search"></form>
+<h3>Application Form</h3><form id="f" onsubmit="window.SUBMITTED=1;return false"><table>
+<tr><td>Surname <font color=red>*</font></td><td><input name="txtSurname"></td></tr><tr><td>First Name</td><td><input name="txtFirst"></td></tr><tr><td>Other Names</td><td><input name="txtOther"></td></tr>
+<tr><td>GSM Number</td><td><input name="gsm" maxlength="11"></td></tr><tr><td>Sex</td><td><select name="sex"><option value="0">--Select--</option><option value="1">M</option><option value="2">F</option></select></td></tr>
+<tr><td>Marital Status</td><td><select name="ms"><option value="">Select One</option><option>Single</option><option>Married</option></select></td></tr>
+<tr><td>Date of Birth (dd/mm/yyyy)</td><td><input name="dob"></td></tr><tr><td>State of Origin</td><td><select name="so"><option>Abia</option><option>Kano State</option><option>Lagos State</option></select></td></tr><tr><td>L.G.A</td><td><input name="lga"></td></tr>
+<tr><td>Nationality</td><td><input name="nat"></td></tr><tr><td>Institution Attended</td><td><input name="inst"></td></tr><tr><td>Qualification</td><td><select name="qual"><option value="">Select</option><option>OND</option><option>HND/BSC</option><option>MSC</option></select></td></tr><tr><td>Class of Degree</td><td><select name="cls"><option value="">Select</option><option>1st Class</option><option>2:1</option><option>2:2</option></select></td></tr>
+<tr><td>Year of Graduation</td><td><input name="yr" type="number"></td></tr><tr><td>Expected Salary</td><td><input name="sal"></td></tr><tr><td>NIN</td><td><input name="nin"></td></tr></table>
+<h3>Next of Kin</h3>Name: <input name="kin"> Phone: <input name="kinph">
+<h3>Referee 1</h3>Name: <input name="r1"> Phone Number: <input name="r1p"><br>Password: <input type="password" name="pw">
+<input type="submit" value="Submit"></form>
+<footer><form>Subscribe to our newsletter <input name="nl" type="email" placeholder="Your email"></form></footer></body></html>

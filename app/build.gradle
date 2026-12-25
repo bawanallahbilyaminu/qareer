@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+repositories { google(); mavenCentral() }
+
+android {
+    namespace 'dev.bgod.qareer'
+    compileSdk { version = release(37) }
+    buildToolsVersion '37.0.0'
+
+    defaultConfig {
+        applicationId 'dev.bgod.qareer'
+        minSdk 24
+        targetSdk 36
+        versionCode 7
+        versionName '0.5.0'
+    }
+    // The signing key is never in this repository. Put your own in signing.properties
+    // (storeFile, storePassword, keyAlias, keyPassword); without it the standard debug key is used.
+    def keyFile = rootProject.file('signing.properties')
+    if (keyFile.exists()) {
+        def key = new Properties()
+        keyFile.withInputStream { key.load(it) }
+        signingConfigs {
+            own {
+                storeFile rootProject.file(key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.findByName('own') ?: signingConfigs.debug }
+        release {
+            signingConfig signingConfigs.findByName('own') ?: signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // The bridge test page runs only on a computer.
+    androidResources { ignoreAssetsPattern '!.git:!*.map' }
+}

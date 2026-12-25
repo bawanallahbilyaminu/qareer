@@ -1,0 +1,37 @@
+# Qareer
+
+A free Android app that helps people in Nigeria find jobs and apply from their phone, without a laptop. In English and Hausa.
+
+- **Find jobs** from MyJobMag, NGO Job Site, Hot Nigerian Jobs, Jobicy and others, filtered by state.
+- **Make a CV and cover letter** for each job from your own details.
+- **Fill application forms**: Qareer opens the form, fills what it knows and marks what still needs you. You always press Submit yourself.
+- **Help me write this answer**: type a few words and your AI drafts an answer you can edit.
+
+Qareer uses your own free AI key (Google Gemini, Groq, Mistral or OpenRouter). There is no Qareer server. Your details stay on your phone, and your name, phone number, email and address are never sent to the AI.
+
+## Build
+
+You need JDK 21 and the Android SDK (platform 37, build tools 37.0.0). Set `sdk.dir` in `local.properties`, then:
+
+```
+./gradlew assembleRelease
+```
+
+Without a signing key the APK is signed with the standard debug key. To use your own, create `signing.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+
+## Test
+
+```
+npm i puppeteer-core react@18 react-dom@18 react-select@5 esbuild jquery select2 chosen-js
+CHROME=/path/to/chrome ./run-tests.sh
+```
+
+The people in the tests are made up. Tests never submit an application to a real employer; please keep it that way.
+
+## Ground rules for changes
+
+- The person presses Submit, never the app.
+- Do not try to get around robot checks or site blocks, and follow each site's robots.txt.
+- Never commit keys, signing files or anyone's real CV.
+
+Licences of the bundled libraries are in `app/src/main/assets/www/vendor/` and `fonts/`.

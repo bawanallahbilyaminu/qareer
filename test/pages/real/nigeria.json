@@ -1,0 +1,542 @@
+{
+ "bedc": {
+  "style": "google",
+  "title": "Graduate Trainee Application Form",
+  "questions": [
+   {
+    "label": "Surname",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "First Name",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Date of Birth",
+    "type": "date",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Age",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Gender",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Female",
+     "Male"
+    ]
+   },
+   {
+    "label": "Mobile number",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Email Address",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "State of Origin",
+    "type": "drop",
+    "required": true,
+    "options": [
+     "Abia",
+     "Adamawa",
+     "Akwa Ibom",
+     "Bauchi",
+     "Bayelsa",
+     "Benue",
+     "Borno",
+     "Cross River",
+     "Delta",
+     "Ebonyi",
+     "Edo",
+     "Ekiti",
+     "Enugu",
+     "Gombe",
+     "Imo",
+     "Jigawa",
+     "Kaduna",
+     "Kano",
+     "Katsina",
+     "Kebbi",
+     "Kogi",
+     "Kwara",
+     "Lagos",
+     "Nasarawa",
+     "Niger",
+     "Ogun",
+     "Ondo",
+     "Osun",
+     "Oyo",
+     "Plateau",
+     "Rivers",
+     "Sokoto",
+     "Taraba",
+     "Yobe",
+     "Zamfara",
+     "FCT - Abuja"
+    ]
+   },
+   {
+    "label": "Local Government Area",
+    "type": "text",
+    "required": false,
+    "options": null
+   },
+   {
+    "label": "Current State of Residence",
+    "type": "drop",
+    "required": true,
+    "options": [
+     "Abia",
+     "Adamawa",
+     "Akwa Ibom",
+     "Bauchi",
+     "Bayelsa",
+     "Benue",
+     "Borno",
+     "Cross River",
+     "Delta",
+     "Ebonyi",
+     "Edo",
+     "Ekiti",
+     "Enugu",
+     "Gombe",
+     "Imo",
+     "Jigawa",
+     "Kaduna",
+     "Kano",
+     "Katsina",
+     "Kebbi",
+     "Kogi",
+     "Kwara",
+     "Lagos",
+     "Nasarawa",
+     "Niger",
+     "Ogun",
+     "Ondo",
+     "Osun",
+     "Oyo",
+     "Plateau",
+     "Rivers",
+     "Sokoto",
+     "Taraba",
+     "Yobe",
+     "Zamfara",
+     "FCT - Abuja",
+     "Anambra"
+    ]
+   },
+   {
+    "label": "Highest Educational Qualifications",
+    "type": "drop",
+    "required": true,
+    "options": [
+     "M.Sc",
+     "B.Eng",
+     "B.Sc",
+     "B.Tech",
+     "HND"
+    ]
+   },
+   {
+    "label": "Course Of Study",
+    "type": "drop",
+    "required": true,
+    "options": [
+     "Electrical and Electronic Engineering",
+     "Mechanical Engineering",
+     "Civil Engineering",
+     "Computer Science",
+     "Computer Engineering",
+     "Mathematics",
+     "Statistics",
+     "Physics",
+     "Accounting",
+     "Industrial Mathematics",
+     "Economics",
+     "Geography"
+    ]
+   },
+   {
+    "label": "Class Of Degree",
+    "type": "drop",
+    "required": true,
+    "options": [
+     "First Class",
+     "Second Class Upper",
+     "Second Class Lower",
+     "Distinction",
+     "Upper Credit",
+     "Lower Credit"
+    ]
+   },
+   {
+    "label": "Preferred Location for Employment test",
+    "type": "drop",
+    "required": false,
+    "options": [
+     "Lagos",
+     "Benin"
+    ]
+   },
+   {
+    "label": "How did you hear about this job opening",
+    "type": "drop",
+    "required": false,
+    "options": [
+     "Company Website",
+     "Online JobSite",
+     "Social Media",
+     "Word of Mouth",
+     "BEDC Employees"
+    ]
+   }
+  ]
+ },
+ "vacancies": {
+  "style": "google",
+  "title": "VACANCIES",
+  "questions": [
+   {
+    "label": "Name",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Email",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Address",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Phone number",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Age",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Position Applied For",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "State of Origin",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Gender",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Male",
+     "Female"
+    ]
+   },
+   {
+    "label": "Marital Status",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Option 1"
+    ]
+   },
+   {
+    "label": "State of Residence",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "University Attended",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Qualification - Discipline",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Class of Degree",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "First Class",
+     "Second Cass Upper",
+     "Second Class Lower"
+    ]
+   },
+   {
+    "label": "Year of Graduation",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Additional Qualification with Year",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Total Years of Experience",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Current Role",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Current Employer",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "How do you fit in for the role?",
+    "type": "textarea",
+    "required": false,
+    "options": null
+   }
+  ]
+ },
+ "slum2school": {
+  "style": "jotform",
+  "title": "Application",
+  "questions": [
+   {
+    "label": "First Name",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Last Name",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Gender",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Male",
+     "Female",
+     "Others"
+    ]
+   },
+   {
+    "label": "Date of birth",
+    "type": "split",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "State of Residence",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Residential Address [Lagos]",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "E-mail",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Phone number(s)",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "WhatsApp number",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Twitter",
+    "type": "text",
+    "required": false,
+    "options": null
+   },
+   {
+    "label": "Instagram",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Facebook",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Institution",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Educational degree/Course of study ",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Occupation / Profession",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Spoken Languages",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "NYSC State code Number",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "NYSC Call up Number",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Would you like Slum2School Africa to be your Place of Primary Assignment ( PPA ) ?",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "What position are you applying for ?",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Content & Storytelling Executive",
+     "Graphics Design & Social Media Executive",
+     "HR & Admin Executive",
+     "Education & Innovation Executive",
+     "Finance Executive"
+    ]
+   },
+   {
+    "label": "What is your area of interest? ",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "What are your top organizational skills that will enable you perform optimally in this role? ",
+    "type": "textarea",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "List 3 major goals you plan to achieve while serving with Slum2School Africa?",
+    "type": "textarea",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "If you are employed to serve with Slum2School Africa, how much would you like to be paid monthly.",
+    "type": "text",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Would you be available to work on Saturdays if required ?",
+    "type": "radio",
+    "required": true,
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   {
+    "label": "Any other comments, recommendation or observation.",
+    "type": "textarea",
+    "required": false,
+    "options": null
+   },
+   {
+    "label": "Referee and His /Her Contact",
+    "type": "textarea",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Please, Upload your CV",
+    "type": "file",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Please, Upload your letter from NYSC",
+    "type": "file",
+    "required": true,
+    "options": null
+   },
+   {
+    "label": "Also upload your passport photograph",
+    "type": "file",
+    "required": false,
+    "options": null
+   }
+  ]
+ }
+}
