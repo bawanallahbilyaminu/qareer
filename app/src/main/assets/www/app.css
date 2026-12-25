@@ -6,6 +6,7 @@
 @font-face{font-display:swap;font-family:NotoS;font-weight:600 800;src:url(fonts/NotoSans-700Bold.ttf)}
 :root{--blue:#1E2A78;--mango:#FFB21A;--ink:#14183A;--grey:#565B78;--line:#D9DCEF;--pale:#F3F4FC}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior-y:none}
 html,body{margin:0;height:100%;background:var(--pale);color:var(--ink)}
 body{font:16px/1.45 Figtree,NotoS,sans-serif;overflow-wrap:break-word}
 html[lang=ha] body{font-family:NotoS,sans-serif;font-size:15px}
@@ -94,7 +95,13 @@ textarea.in{min-height:120px;line-height:1.45}
 .dots i{width:14px;height:14px;border-radius:7px;background:var(--mango);margin:0 5px;animation:hop 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-10px)}}
-@media (prefers-reduced-motion:reduce){.dots i{animation:none}}
+#pull{position:fixed;top:-48px;left:50%;z-index:5;display:flex;align-items:center;min-height:44px;padding:0 18px 0 14px;border-radius:22px;background:#fff;color:var(--blue);font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 3px 14px rgba(20,24,58,.25);transform:translate(-50%,0);visibility:hidden}
+#pull.on{visibility:visible}
+#pull svg{margin-right:10px}
+#pull.spin{transition:transform .2s}
+#pull.spin svg{animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dots i,#pull.spin svg{animation:none}}
 #sheet{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(20,24,58,.55);display:flex;align-items:flex-end;z-index:5}
 #sheet[hidden]{display:none}
 #sheet .box{width:100%;max-height:88vh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 20px}

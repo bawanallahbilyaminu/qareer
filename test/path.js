@@ -11,7 +11,7 @@ const aiReply = (a, S) => {
   const S = await start({ aiReply, shots }), ui = S.ui;
   await S.until(async () => /Could not reach/.test(await S.text()), 'offline note'); check('offline: says so and still shows the practice job', /Field Officer/.test(await S.text()));
   await S.shot('01-jobs');
-  await S.tap('Add your CV'); await S.shot('02-start'); await S.tap('No, ask me questions');
+  await S.tap('Add your CV'); check('the AI comes before the CV', /Step 1 of 2/.test(await S.text())); await S.shot('02-connect-first'); await S.tap('Skip for now'); await S.shot('02-start'); await S.tap('No, ask me questions');
   await S.tap('Next', true); check('quiz: name is needed', /Please write/.test(await S.text()));
   await S.set('f_first', 'Amina'); await S.set('f_last', 'Sani'); await S.set('f_phone', '0803 123'); await S.tap('Next', true); check('quiz: bad phone is refused', /Check the phone/.test(await S.text()));
   await S.set('f_phone', '+234 803 123 4567'); await S.set('f_email', ME.email); await S.shot('03-quiz-name'); await S.tap('Next', true);

@@ -23,7 +23,7 @@
   function draw(keep) {
     var s = stack[stack.length - 1], y = keep ? window.pageYOffset : s.y || 0;
     acts = {}; document.documentElement.lang = D().lang;
-    root.innerHTML = SCREENS[s.name](s.arg || {}, s);
+    root.innerHTML = SCREENS[s.name](s.arg = s.arg || {}, s);
     window.scrollTo(0, y);
     if (s.after) { var f = s.after; s.after = null; f(); }
   }
@@ -156,13 +156,40 @@
   }
   function list() { var e = document.getElementById('list'); if (e) e.innerHTML = listHtml(); }
   async function refresh(force) {
+    var had = {}; D().jobs.list.forEach(function (j) { had[j.id] = 1; });
     loading = true; loadErr = ''; if (is('jobs')) list();
     var r; try { r = await Jobs.refresh(force, function () { if (is('jobs')) list(); }); } finally { loading = false; }
     if (r.asked && r.failed === r.asked) loadErr = 'no_net'; else if (r.failed) loadErr = 'some_failed';
-    if (force && !r.asked) toast(t('refresh_soon'));
+    if (force) { var n = D().jobs.list.filter(function (j) { return !had[j.id]; }).length; if (!r.asked) toast(t('refresh_soon')); else if (n || r.failed < r.asked) toast(n > 1 ? t('got_n', n) : t('got_' + n)); }
     if (is('jobs')) list();
     think().catch(function (e) { console.warn('ranking skipped: ' + (e.code || e.message)); });
   }
+  // Pull the list of jobs down from the top to look for new ones.
+  (function () {
+    var box = document.getElementById('pull'), x0, y0, far = 0, busy = false, NEED = 80;
+    function show(d) { box.style.transform = 'translate(-50%,' + Math.round(d) + 'px)'; }
+    function words(k) { var e = box.lastChild; if (e.textContent !== t(k)) e.textContent = t(k); }
+    function move(e) {
+      var p = e.touches[0], dy = p.clientY - y0, dx = Math.abs(p.clientX - x0);
+      if (e.touches.length > 1 || !far && (dy < 0 || dx > Math.abs(dy)) || window.pageYOffset > 0) { stop(); return; }
+      if (e.cancelable) e.preventDefault();
+      far = Math.max(dy, 0.1); if (far < 12) return;
+      box.className = 'on'; words(far > NEED ? 'pull_go' : 'pull'); show(Math.min(far, 130) * 0.6);
+      box.firstChild.style.transform = 'rotate(' + Math.round(far * 3) + 'deg)';
+    }
+    function stop() { document.removeEventListener('touchmove', move); document.removeEventListener('touchend', end); document.removeEventListener('touchcancel', stop); far = 0; if (!busy) { box.className = ''; show(0); } }
+    async function end() {
+      var go = far > NEED && is('jobs') && !busy; if (!go) { stop(); return; }
+      busy = true; stop(); box.firstChild.style.transform = ''; box.className = 'on spin'; words('loading_jobs'); show(56);
+      try { await refresh(true); } catch (e) { fail(e); } finally { busy = false; box.className = ''; show(0); }
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (busy || !is('jobs') || !sheet.hidden || e.touches.length !== 1 || window.pageYOffset > 0) return;
+      stop(); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+      document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', end); document.addEventListener('touchcancel', stop);
+    }, { passive: true });
+  })();
+
   // With the free AI on: once every 12 hours, or when the details change, it looks at the best jobs and says why they suit.
   var thinking = false;
   async function think() {
@@ -218,15 +245,18 @@
     },
 
     start: function (a) {
-      return '<div class="screen white">' + head(t('nav_me')) + '<div class="body"><h1>' + h(t('d_title')) + '</h1><p class="grey" style="margin:10px 0 14px">' + h(t('d_sub')) + '</p>'
-        + '<button class="pick on"' + on(function () { return addCv(a.job); }) + '>' + ic('doc', 28) + '<span>' + h(t('d_yes')) + '<small>' + h(t('d_yes_sub')) + '</small></span></button>'
-        + '<button class="pick"' + on(function () { go('quiz', { step: 0, job: a.job }); }) + '>' + ic('chat', 28) + '<span>' + h(t('d_no')) + '<small>' + h(t('d_no_sub')) + '</small></span></button></div></div>';
+      // The AI comes first, because it reads the CV far better than the app can alone.
+      if (!AI.ready() && !a.noai) return '<div class="screen white">' + head(t('st_1')) + '<div class="body"><h1>' + h(t('st_title')) + '</h1><p class="grey" style="margin:10px 0 14px">' + h(t('st_sub')) + '</p><div class="soft">' + h(t('st_safe')) + '</div></div>'
+        + '<div class="foot">' + btn(t('st_go'), function () { go('ai', {}); }) + btn(t('st_skip'), function () { a.noai = true; if (a.only) return addCv(null, true); draw(); }, 'plain') + '</div></div>';
+      return '<div class="screen white">' + head(t(a.noai ? 'nav_me' : 'st_2')) + '<div class="body"><h1>' + h(t('d_title')) + '</h1><p class="grey" style="margin:10px 0 14px">' + h(t(AI.ready() ? 'd_sub_ai' : 'd_sub')) + '</p>'
+        + '<button class="pick on"' + on(function () { return addCv(a.job, a.only); }) + '>' + ic('doc', 28) + '<span>' + h(t('d_yes')) + '<small>' + h(t('d_yes_sub')) + '</small></span></button>'
+        + (a.only ? '' : '<button class="pick"' + on(function () { go('quiz', { step: 0, job: a.job }); }) + '>' + ic('chat', 28) + '<span>' + h(t('d_no')) + '<small>' + h(t('d_no_sub')) + '</small></span></button>') + '</div></div>';
     },
 
     quiz: function (a, s) {
       var key = STEPS[a.step];
       s.after = function () { bind(key); };
-      return '<div class="screen white">' + head((a.step + 1) + ' / ' + STEPS.length) + '<div class="progress"><i style="width:' + (100 * (a.step + 1) / STEPS.length) + '%"></i></div><div class="body">' + (a.note ? '<div class="soft">' + h(a.note) + '</div>' : '') + section(key) + '</div>'
+      return '<div class="screen white">' + head((a.step + 1) + ' / ' + STEPS.length) + '<div class="progress"><i style="width:' + (100 * (a.step + 1) / STEPS.length) + '%"></i></div><div class="body">' + (a.note ? '<div class="soft">' + h(a.note) + (a.again ? btn(t('cv_again'), function () { return aiAgain(a, key); }, 'second') : '') + '</div>' : '') + section(key) + '</div>'
         + '<div class="foot">' + btn(t(a.step === STEPS.length - 1 ? 'done' : 'next'), function () {
           var bad = keep(key); if (bad) { toast(bad); return; }
           if (a.step < STEPS.length - 1) { go('quiz', { step: a.step + 1, job: a.job }); return; }
@@ -252,7 +282,7 @@
       o += '<div>' + row(t('s_goal'), (m.wants || []).join(', '), function () { edit('goal'); }) + row(t('s_name'), [m.first, m.last].filter(Boolean).join(' ') + (m.phone ? ', ' + m.phone : ''), function () { edit('name'); }) + row(t('s_home'), [m.city, m.stateHome].filter(Boolean).join(', '), function () { edit('home'); })
         + row(t('s_edu'), top && [top.qual, top.course, top.school].filter(Boolean).join(', '), function () { edit('edu'); }) + row('NYSC', m.nysc && t('ny_' + m.nysc), function () { edit('nysc'); }) + row(t('s_work'), (m.work || []).map(function (w) { return w.title; }).join(', '), function () { edit('work'); })
         + row(t('s_skills'), (m.skills || []).concat(m.languages || []).join(', '), function () { edit('skills'); }) + row(t('s_about'), [m.gender && t(m.gender), m.dob && nice(m.dob) + ' ' + m.dob.slice(0, 4)].filter(Boolean).join(', '), function () { edit('about'); }) + row(t('s_more'), [m.salary, m.notice].filter(Boolean).join(', '), function () { edit('more'); })
-        + row(t('s_refs'), (m.refs || []).map(function (r) { return r.name; }).join(', '), function () { edit('refs'); }) + row(t('my_cv'), d.cv && d.cv.name, function () { return addCv(null, true); }) + (d.cv && AI.ready() ? '<button class="row2"' + on(async function () { go('reading'); try { var ok = await readAgain(true); } finally { stack.pop(); draw(); } toast(t(ok ? 'cv_fixed' : 'cv_unread')); }) + '><div><div class="strong">' + h(t('cv_again')) + '</div><div class="v">' + h(t('cv_again_sub')) + '</div></div></button>' : '') + '</div>';
+        + row(t('s_refs'), (m.refs || []).map(function (r) { return r.name; }).join(', '), function () { edit('refs'); }) + row(t('my_cv'), d.cv && d.cv.name, function () { if (AI.ready()) return addCv(null, true); go('start', { only: true }); }) + (d.cv && AI.ready() ? '<button class="row2"' + on(async function () { go('reading'); try { var ok = await readAgain(true); } finally { stack.pop(); draw(); } toast(t(ok ? 'cv_fixed' : 'cv_unread')); }) + '><div><div class="strong">' + h(t('cv_again')) + '</div><div class="v">' + h(t('cv_again_sub')) + '</div></div></button>' : '') + '</div>';
       o += '<h2 style="margin:26px 0 4px">' + h(t('free_ai')) + '</h2>' + row(t('free_ai'), AI.linked().map(function (w) { return AI.WHO[w].name; }).join(', ') || t('ai_off'), function () { go('ai', {}); });
       o += '<h2 style="margin:26px 0 4px">' + h(t('sites')) + '</h2><p class="grey small">' + h(t('sites_sub')) + '</p>' + Object.keys(Jobs.SOURCES).map(function (k) {
         var off = (d.off || {})[k], m2 = (d.jobs.src || {})[k] || {};
@@ -354,7 +384,7 @@
         + (ownBrowser ? link('engine', 'https://github.com/mozilla-firefox/firefox') : '') + '</div></div>';
     },
     making: function () { return busy(t('making'), t('making_sub')); },
-    reading: function () { return busy(t('reading')); },
+    reading: function () { return busy(t('reading'), AI.ready() ? t('reading_ai') : ''); },
 
     ready: function (a, s) {
       var app = find(a.id), j = app.job, d = D(), ty = j.apply ? j.apply.type : 'page';
@@ -506,7 +536,7 @@
     var ext = (f.name.match(/\.(pdf|docx?|txt|png|jpe?g)$/i) || [])[0] || ({ 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' }[f.type]);
     if (!ext) { toast(t('cv_big')); return; }
     go('reading');
-    var note = t('cv_unread');
+    var note = t('cv_unread'), again = false;
     try {
       var safe = (f.name.replace(/\.[^.]*$/, '').replace(/[^\w\u00c0-\u024f\u0253\u0257\u0199\u01b4 \-]+/g, '-').replace(/^[.\-\s]+/, '').slice(0, 60) || 'my-cv') + ext.toLowerCase();
       if (D().apps.some(function (a) { return a.cv === safe || a.letterFile === safe; })) safe = 'own-' + safe;
@@ -516,13 +546,30 @@
       var text = await Cv.read(f); D().cv.text = text.slice(0, 20000);
       if (text) {
         var g = Cv.guess(text), m = D().me;
-        if (AI.ready()) { try { var r = await AI.readCv(text, Object.assign({}, m, g)); ['edu', 'work', 'skills', 'certs', 'languages', 'about', 'nysc'].forEach(function (k) { if (r[k] && r[k].length) g[k] = r[k]; }); D().cv.ai = true; } catch (e) { toast(errText(e)); } }
-        Cv.merge(m, g); note = t('cv_read');
+        note = t('cv_read');
+        if (AI.ready()) { try { fromAi(await AI.readCv(text, Object.assign({}, m, g)), g); D().cv.ai = true; note = t('cv_read_ai'); } catch (e) { console.warn('cv: ' + (e.code || e.message)); toast(errText(e)); note = t('cv_read_no'); again = true; } }
+        Cv.merge(m, g);
       }
       Store.save();
     } finally { stack.pop(); }
-    if (only && hasMe()) { draw(); toast(t('saved')); return; }
-    go('quiz', { step: 0, job: job, note: note });
+    if (only) stack = stack.filter(function (x) { return x.name !== 'start'; });
+    if (only && hasMe()) { draw(); toast(again ? note : t('saved')); return; }
+    go('quiz', { step: 0, job: job, note: note, again: again });
+  }
+  // What the AI found, on top of what the phone read. Who the person is and how to reach them always comes from the phone.
+  function fromAi(r, g) {
+    if (!r.edu.length && !r.work.length && !r.skills.length) { var e = new Error('nothing found'); e.code = 'empty'; throw e; }
+    ['edu', 'work', 'skills', 'certs', 'languages'].forEach(function (k) { g[k] = r[k]; });
+    ['about', 'nysc'].forEach(function (k) { if (r[k]) g[k] = r[k]; });
+    ['gender', 'marital', 'stateHome', 'city', 'stateOrigin', 'wants'].forEach(function (k) { if (!g[k] || !g[k].length) g[k] = r[k]; });
+    if (!g.lga && g.stateOrigin === r.stateOrigin) g.lga = r.lga;
+    return g;
+  }
+  // The AI was busy when the CV was read: the person can ask it again without choosing the file again.
+  async function aiAgain(a, key) {
+    keep(key); go('reading'); var ok = false;
+    try { ok = await readAgain(true); } catch (e) { console.warn('cv: ' + (e.code || e.message)); toast(errText(e)); } finally { stack.pop(); }
+    if (ok) { a.again = false; a.note = t('cv_read_ai'); } draw();
   }
 
   // A CV that was read without the AI often has its jobs and duties mixed up. Once an AI is connected it is read again.
@@ -533,7 +580,8 @@
     var g = Cv.guess(d.cv.text), rough = function (k) { return !(m[k] || []).length || JSON.stringify(m[k]) === JSON.stringify(g[k]) || k === 'work' && m.work.some(function (w) { return !w.title || !w.org || /[;|]/.test(w.org + w.title) || Cv.role(w.org) && !Cv.role(w.title); }) || k === 'skills' && m.skills.some(function (x) { return /[\n.]\s*$|\n/.test(x); }); };
     var r = await AI.readCv(d.cv.text, m), n = 0;
     ['edu', 'work', 'skills', 'certs', 'languages'].forEach(function (k) { if (r[k] && r[k].length && (force || rough(k))) { m[k] = r[k]; n++; } });
-    if (r.nysc && !m.nysc) m.nysc = r.nysc;
+    ['nysc', 'about', 'gender', 'marital', 'stateHome', 'city', 'stateOrigin', 'wants'].forEach(function (k) { if (r[k] && r[k].length && !(m[k] && m[k].length)) m[k] = r[k]; });
+    if (r.lga && !m.lga && m.stateOrigin === r.stateOrigin) m.lga = r.lga;
     d.cv.ai = true; Store.save(); return n > 0;
   }
 

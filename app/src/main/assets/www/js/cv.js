@@ -82,6 +82,25 @@
     return out.slice(0, 8).map(function (j) { return { title: j.title, org: j.org, place: '', from: j.from, to: j.to, now: j.now, tasks: j.tasks.slice(0, 10).join('\n') }; });
   }
 
+  // The CV as the AI may see it: without the lines that say who the person is and where they live, and without the referees.
+  // The name, phone, email and address are read by guess() on the phone, and never leave it.
+  function forAi(text) {
+    var n = 0, skip = false, top = true, addr = false;
+    return String(text || '').split('\n').filter(function (l) {
+      var x = l.trim(), k = '', i; if (!x) return !skip;
+      for (i in HEAD) if (HEAD[i].test(x)) { k = i; break; }
+      if (k) { skip = k === 'refs'; top = false; addr = false; return !skip; }
+      if (skip) return false;
+      if (addr) { addr = false; if (!/:/.test(x)) return false; }
+      if (/^(?:(?:contact|home|residential|permanent|postal) )?address\s*[:\-]?\s*$/i.test(x)) { addr = true; return false; }
+      if (/^(?:(?:contact|home|residential|permanent|postal) )?address\s*[:\-]/i.test(x) || /^(?:(?:full|first|last|middle|other|family|maiden) names?|names?|surname)\s*[:\-]/i.test(x)) return false;
+      if (!top || /^(curriculum vitae|resume|cv)$/i.test(x)) return true;
+      n++;
+      if (n <= 3 && x.length < 90) return false;
+      return !(n <= 12 && x.length < 160 && (/@|\d{7}/.test(x) || /^(no\.?|plot|block|flat|house)\s*\d|\b(street|road|close|avenue|quarters|estate|crescent|p\.? ?o\.? ?box)\b/i.test(x)));
+    }).join('\n');
+  }
+
   // Rules that work without AI: contact details, and rough lists the person then corrects.
   function guess(text) {
     var me = {}, lines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean), m;
@@ -100,6 +119,9 @@
       p = cm.length === 2 ? cm[1].trim().split(' ').concat(cm[0].trim()) : nm.split(' ');
       if (p.length > 2 && /^allah$/i.test(p[p.length - 1])) p.splice(-2, 2, p.slice(-2).join(' ')); // "Abd Allah" is one name
       me.first = p[0]; me.last = p.length > 1 ? p[p.length - 1] : ''; me.middle = p.slice(1, -1).join(' ');
+    }
+    if (!nm) { // each part of the name on its own line, as on a form
+      me.first = line(/^\s*first name\s*[:\-]\s*(.+)$/im); me.last = line(/^\s*(?:surname|last name|family name)\s*[:\-]\s*(.+)$/im); me.middle = line(/^\s*(?:middle|other) names?\s*[:\-]\s*(.+)$/im);
     }
     var g = line(/^\s*(?:sex|gender)\s*[:\-]\s*(\w+)/im); if (/^f/i.test(g)) me.gender = 'female'; else if (/^m/i.test(g)) me.gender = 'male';
     var ms = line(/^\s*marital status\s*[:\-]\s*(\w+)/im); if (ms) me.marital = Match.kindOf('marital', ms);
@@ -133,7 +155,7 @@
       t = tidy(t);
       return t.replace(/\s/g, '').length > 80 ? t : '';
     },
-    guess: guess, bytes: bytes, role: function (x) { return ROLE.test(String(x || '')); },
+    guess: guess, forAi: forAi, bytes: bytes, role: function (x) { return ROLE.test(String(x || '')); },
     // Puts new details in without wiping what the person already typed.
     merge: function (me, got) {
       for (var k in got) {

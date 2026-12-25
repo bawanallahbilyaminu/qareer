@@ -11,7 +11,7 @@ const TEXT = ['CURRICULUM VITAE', 'MUSA IBRAHIM DANLADI', 'Address: 5 Ahmadu Bel
   const docx = Buffer.from(fflate.zipSync({ 'word/document.xml': fflate.strToU8('<w:document><w:body>' + TEXT.map(l => `<w:p><w:r><w:t>${l.replace(/&/g, '&amp;')}</w:t></w:r></w:p>`).join('') + '</w:body></w:document>') }));
   for (const [kind, name, data, type] of [['PDF', 'My CV (final).pdf', pdf, 'application/pdf'], ['Word', 'cv.docx', docx, ''], ['scanned PDF', 'scan.pdf', scan, 'application/pdf'], ['photo', 'IMG_01.jpg', png, 'image/jpeg']]) {
     const S = await start({ shots }); S.pick = { name, type, data: data.toString('base64') };
-    await S.tap('Add your CV'); await S.tap('Yes'); await S.until(async () => /1 \/ \d/.test(await S.text()), 'questions after reading', 20000);
+    await S.tap('Add your CV'); await S.tap('Skip for now'); await S.tap('Yes'); await S.until(async () => /1 \/ \d/.test(await S.text()), 'questions after reading', 20000);
     const g = await S.ui.evaluate(() => Store.d.me), t = await S.text();
     if (/PDF|photo/.test(kind) && kind !== 'PDF') check(kind + ': says it could not read it and asks questions', !g.first && !S.errors.length && Object.keys(S.files).length === 1, [g.first, S.errors]);
     else {
