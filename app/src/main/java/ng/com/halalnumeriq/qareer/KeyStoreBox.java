@@ -1,4 +1,4 @@
-package dev.bgod.qareer;
+package ng.com.halalnumeriq.qareer;
 
 import android.content.Context;
 import android.content.SharedPreferences;

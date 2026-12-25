@@ -1,6 +1,6 @@
 // Installs an older debug build, saves details and an AI key, updates to the new build and looks whether they are still there.
 // Usage: node test/upgrade.js <adb> <old debug apk> <new debug apk>
-const { execFileSync } = require('child_process'); const [, , ADB, OLD, NEW] = process.argv, PKG = 'dev.bgod.qareer';
+const { execFileSync } = require('child_process'); const [, , ADB, OLD, NEW] = process.argv, PKG = 'ng.com.halalnumeriq.qareer';
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8' }).trim(), sleep = ms => new Promise(r => setTimeout(r, ms)), check = (n, ok, i) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '  -> ' + JSON.stringify(i))); if (!ok) process.exitCode = 1; };
 async function run(code, again) {
   adb('shell', 'am', 'force-stop', PKG); adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); let t, end = Date.now() + 60000;

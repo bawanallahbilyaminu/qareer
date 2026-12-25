@@ -1,4 +1,4 @@
-package dev.bgod.qareer;
+package ng.com.halalnumeriq.qareer;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -18,7 +18,7 @@ import java.io.IOException;
 
 /** The person's CV and letters, in app-private storage. Other apps read one only when we hand it to them. */
 public class Docs extends ContentProvider {
-    static final String AUTHORITY = "dev.bgod.qareer.docs";
+    static final String AUTHORITY = "ng.com.halalnumeriq.qareer.docs";
 
     static File dir(Context c) {
         File d = new File(c.getFilesDir(), "docs");

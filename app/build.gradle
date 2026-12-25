@@ -10,12 +10,12 @@ repositories {
 }
 
 android {
-    namespace 'dev.bgod.qareer'
+    namespace 'ng.com.halalnumeriq.qareer'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion '37.0.0'
 
     defaultConfig {
-        applicationId 'dev.bgod.qareer'
+        applicationId 'ng.com.halalnumeriq.qareer'
         minSdk 24
         targetSdk 36
         versionCode 13
