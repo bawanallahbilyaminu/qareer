@@ -511,7 +511,8 @@ public class MainActivity extends Activity {
             case "ready":
                 uiReady = true;
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
-                        .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this)));
+                        .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this))
+                        .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName));
                 pendingShare = null;
                 return;
             case "jobsHttp": reply(id, true, Net.jobs(a.getString("url"))); return;
@@ -561,7 +562,7 @@ public class MainActivity extends Activity {
 
     private org.json.JSONArray keys() {
         org.json.JSONArray l = new org.json.JSONArray();
-        for (String w : new String[]{"google", "groq", "mistral", "openrouter"}) if (box.has(w)) l.put(w);
+        for (String w : new String[]{"google", "groq", "mistral", "openrouter", "anthropic"}) if (box.has(w)) l.put(w);
         return l;
     }
 

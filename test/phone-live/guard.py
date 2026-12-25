@@ -3,7 +3,7 @@ Employer sites can be read, but nothing can be sent to them: every request that 
 import json, pathlib
 from mitmproxy import http
 
-AI = ("generativelanguage.googleapis.com", "api.groq.com", "api.mistral.ai", "openrouter.ai")
+AI = ("generativelanguage.googleapis.com", "api.groq.com", "api.mistral.ai", "openrouter.ai", "api.anthropic.com")
 READ = ("GET", "HEAD", "OPTIONS")
 
 def request(flow: http.HTTPFlow):

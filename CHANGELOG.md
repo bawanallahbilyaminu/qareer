@@ -1,0 +1,19 @@
+# What is new
+
+## 0.7.0
+- Connect your own paid Claude key for better writing, choose the model, and see about how much was used. The free AI services stay.
+- About Qareer: version, guide, privacy, source code and how to help.
+
+## 0.6.2
+- When an employer does not want AI answers, Qareer warns you instead of turning the AI off.
+
+## 0.6.1
+- The help button works on every long question and no longer jumps to another one.
+- Back and Close ask first. A page that Android stopped opens again with your answers.
+
+## 0.6.0
+- Job forms open in Firefox's engine inside the app.
+- One tap improves the words you typed on a form.
+
+## 0.5.0
+- Help me write this answer, and see or delete what the app saved.

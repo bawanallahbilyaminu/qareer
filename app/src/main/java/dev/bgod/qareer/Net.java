@@ -29,9 +29,12 @@ final class Net {
         CHAT.put("openrouter", "https://openrouter.ai/api/v1");
     }
 
+    /** The paid one has its own way of speaking. */
+    private static final String CLAUDE_HOST = "api.anthropic.com", CLAUDE = "https://" + CLAUDE_HOST + "/v1", BEARER = "Authorization";
+
     private Net() { }
 
-    static boolean known(String who) { return "google".equals(who) || CHAT.containsKey(who); }
+    static boolean known(String who) { return "google".equals(who) || "anthropic".equals(who) || CHAT.containsKey(who); }
 
     static JSONObject jobs(String address) throws Exception {
         URL u = new URL(address);
@@ -42,27 +45,29 @@ final class Net {
     }
 
     static JSONObject models(String who, String key) throws Exception {
+        if ("anthropic".equals(who)) return send(new URL(CLAUDE + "/models?limit=1000"), null, key, 30_000, "x-api-key");
         if (!"google".equals(who)) {
             if ("openrouter".equals(who)) { // its model list is open to everyone, so the key is checked first
-                JSONObject r = send(new URL(CHAT.get(who) + "/key"), null, key, 30_000, true);
+                JSONObject r = send(new URL(CHAT.get(who) + "/key"), null, key, 30_000, BEARER);
                 if (r.getInt("status") != 200) return r;
             }
-            return send(new URL(CHAT.get(who) + "/models"), null, key, 30_000, true);
+            return send(new URL(CHAT.get(who) + "/models"), null, key, 30_000, BEARER);
         }
         return send(new URL(AI + "?pageSize=200"), null, key, 30_000);
     }
 
     static JSONObject generate(String who, String model, String body, String key) throws Exception {
-        if (!"google".equals(who)) return send(new URL(CHAT.get(who) + "/chat/completions"), body, key, 90_000, true);
+        if ("anthropic".equals(who)) return send(new URL(CLAUDE + "/messages"), body, key, 180_000, "x-api-key");
+        if (!"google".equals(who)) return send(new URL(CHAT.get(who) + "/chat/completions"), body, key, 90_000, BEARER);
         if (!model.matches("[a-z0-9.\\-]{3,60}")) throw new IOException("bad model name");
         return send(new URL(AI + "/" + model + ":generateContent"), body, key, 90_000);
     }
 
     private static JSONObject send(URL u, String body, String key, int timeout) throws Exception {
-        return send(u, body, key, timeout, false);
+        return send(u, body, key, timeout, "x-goog-api-key");
     }
 
-    private static JSONObject send(URL u, String body, String key, int timeout, boolean bearer) throws Exception {
+    private static JSONObject send(URL u, String body, String key, int timeout, String header) throws Exception {
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         try {
             c.setConnectTimeout(20_000);
@@ -71,8 +76,11 @@ final class Net {
             c.setRequestProperty("Accept", "application/json, text/html, application/rss+xml");
             // Says honestly what is asking. The plain Java name is refused by some job sites.
             if (key == null) c.setRequestProperty("User-Agent", "Qareer/0.5 (Android app; reads public job lists for its own user)");
-            if (bearer) { c.setRequestProperty("Authorization", "Bearer " + key); c.setRequestProperty("User-Agent", "Qareer/0.5"); }
-            else if (key != null) c.setRequestProperty("x-goog-api-key", key);
+            else {
+                c.setRequestProperty(header, BEARER.equals(header) ? "Bearer " + key : key);
+                c.setRequestProperty("User-Agent", "Qareer");
+                if (CLAUDE_HOST.equals(u.getHost())) c.setRequestProperty("anthropic-version", "2026-10-21");
+            }
             if (body != null) {
                 byte[] data = body.getBytes(StandardCharsets.UTF_8);
                 c.setRequestMethod("POST");

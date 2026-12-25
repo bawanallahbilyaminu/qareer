@@ -7,7 +7,9 @@ A free Android app that helps people in Nigeria find jobs and apply from their p
 - **Fill application forms**: Qareer opens the form, fills what it knows and marks what still needs you. You always press Submit yourself.
 - **Help me write this answer**: type a few words and your AI drafts an answer you can edit.
 
-Qareer uses your own free AI key (Google Gemini, Groq, Mistral or OpenRouter). There is no Qareer server. Your details stay on your phone, and your name, phone number, email and address are never sent to the AI.
+Qareer uses your own AI key: a free one (Google Gemini, Groq, Mistral or OpenRouter), or a paid Claude key if you want better writing. There is no Qareer server. Your details stay on your phone, and your name, phone number, email and address are never sent to the AI.
+
+Made by Halal Numeriq Limited. See the [guide](docs/guide.md), [privacy](docs/privacy.md), [what is new](CHANGELOG.md) and [how to help](CONTRIBUTING.md).
 
 ## The browser inside
 

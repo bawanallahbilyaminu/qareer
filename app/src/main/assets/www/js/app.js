@@ -1,5 +1,6 @@
 // Our screens. Text from job websites is always escaped with h() before it is shown.
 (function () {
+  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '';
   var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '', ownBrowser = false;
   var D = function () { return Store.d; };
 
@@ -11,7 +12,7 @@
     if (r && r.catch) r.catch(fail);
   });
   function fail(e) { console.error(e && (e.stack || e.message) || e); toast(errText(e)); }
-  function errText(e) { var c = e && e.code; return t({ badkey: 'e_badkey', nokey: 'e_badkey', blocked: 'e_badkey', nomodel: 'e_badkey', offline: 'e_offline', quota: AI.linked().length > 1 ? 'e_quota2' : 'e_quota', policy: 'e_policy', busy: 'e_busy', empty: 'e_busy', refused: 'e_busy' }[c] || 'oops'); }
+  function errText(e) { var c = e && e.code; return t({ badkey: 'e_badkey', nokey: 'e_badkey', blocked: 'e_badkey', nomodel: 'e_badkey', offline: 'e_offline', quota: AI.linked().length > 1 ? 'e_quota2' : 'e_quota', policy: 'e_policy', credit: 'e_credit', busy: 'e_busy', empty: 'e_busy', refused: 'e_busy' }[c] || 'oops'); }
   var toastTimer; function toast(m) { var b = document.getElementById('toast'); b.textContent = m; b.className = 'on'; clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.className = ''; }, 4200); b.stale = 0; }
   function hideOld() { var b = document.getElementById('toast'); if (b.stale) b.className = ''; b.stale = 1; } // a note belongs to the screen it was shown on, or the one right after it
 
@@ -258,7 +259,7 @@
         return '<button class="row2' + (off ? '' : ' on') + '" role="switch" aria-checked="' + !off + '"' + on(function () { d.off = d.off || {}; d.off[k] = !off; Store.save(); draw(true); refresh(false); }) + '><div><div class="strong">' + h(Jobs.SOURCES[k].name) + '</div><div class="v">' + h(off ? '' : m2.err ? t('site_err') : m2.n ? t('found_n', m2.n) : '') + '</div></div><span class="sw"><i></i></span></button>';
       }).join('');
       o += '<div style="margin-top:22px">' + '<button class="row2"' + on(backup) + '><div><div class="strong">' + h(t('backup')) + '</div><div class="v">' + h(t('backup_sub')) + '</div></div></button><button class="row2"' + on(restore) + '><div class="strong">' + h(t('restore')) + '</div></button><button class="row2"' + on(wipe) + '><div class="strong" style="color:#A3201D">' + h(t('wipe')) + '</div></button></div>'
-        + (ownBrowser ? '<button class="row2"' + on(function () { return NB.call('openUrl', { url: 'https://github.com/mozilla-firefox/firefox' }); }) + '><div class="v">' + h(t('engine')) + '</div></button>' : '');
+        + '<button class="row2"' + on(function () { go('about'); }) + '><div><div class="strong">' + h(t('about')) + '</div><div class="v">' + h(t('ab_sub')) + '</div></div><span class="link">' + h(t('see')) + '</span></button>';
       return o + '</div>' + nav('me') + '</div>';
     },
     help: function (a, s) {
@@ -304,11 +305,18 @@
 
     ai: function (a) {
       var have = AI.linked(), p = a.p || (have.length ? '' : 'google'), o = '<div class="screen white">' + head(t('free_ai')) + '<div class="body">';
-      function rows(skip) {
-        return AI.ORDER.filter(function (w) { return w !== skip; }).map(function (w) {
+      function rows(skip, paid) {
+        return AI.ORDER.filter(function (w) { return w !== skip && !AI.WHO[w].paid === !paid; }).map(function (w) {
           var yes = have.indexOf(w) >= 0;
           return '<button class="row2"' + on(function () { if (a.p || !have.length) swap('ai', { p: w, job: a.job }); else go('ai', { p: w, job: a.job }); }) + '><div><div class="strong">' + h(AI.WHO[w].name) + '</div><div class="v">' + h(t('ai_' + w)) + '</div></div><span class="' + (yes ? 'good' : 'link') + '">' + h(t(yes ? 'ai_on' : 'ai_connect')) + '</span></button>';
         }).join('');
+      }
+      function paidRows(skip) { var l = rows(skip, true); return l && '<h2 style="margin:26px 0 4px">' + h(t('ai_paid')) + '</h2>' + l; }
+      // Which Claude writes, with what one application costs about.
+      function pickClaude() {
+        return '<h2 style="margin:26px 0 4px">' + h(t('cl_which')) + '</h2>' + AI.CLAUDE.map(function (m) {
+          return '<button class="row2" aria-pressed="' + (AI.chosen() === m.id) + '"' + on(function () { var k = document.getElementById('key'), v = k && k.value; AI.choose(m.id); draw(true); if (v) document.getElementById('key').value = v; }) + '><div><div class="strong">' + h(m.name) + '</div><div class="v">' + h(t('cl_' + m.id.split('-')[1])) + '</div></div><span class="good">' + (AI.chosen() === m.id ? h(t('cl_on')) : '') + '</span></button>';
+        }).join('') + '<p class="grey small" style="margin-top:8px">' + h(t('cl_about')) + '</p><div style="height:14px"></div>';
       }
       // What the last request did, and a way to see with your own eyes that the AI answers.
       function last(p) {
@@ -324,19 +332,25 @@
           b.disabled = false; b.textContent = t('ai_test');
         }, 'second');
       }
-      if (!p) return o + '<h1>' + h(t('ai_ok')) + '</h1><p class="grey" style="margin:10px 0 14px">' + h(t('ai_many')) + '</p>' + rows() + last(have[0]) + tester(have[0]) + '</div></div>';
+      if (!p) return o + '<h1>' + h(t('ai_ok')) + '</h1><p class="grey" style="margin:10px 0 14px">' + h(t('ai_many')) + '</p>' + rows() + paidRows() + last((D().aiLast || {}).who) + tester(have[0]) + '</div></div>';
       var W = AI.WHO[p], on1 = have.indexOf(p) >= 0 && !a.job;
       o += '<h1>' + h(on1 ? t('ai_ok1', W.name) : p === 'google' ? t('ai_title') : t('ai_title1', W.name)) + '</h1><p class="grey" style="margin-top:10px">' + h(t('ai_sub')) + ' ' + h(t('ai_' + p)) + '</p>';
-      var note = '<div class="soft small">' + h(t('ai_note', W.name)) + ' ' + h(t('ai_p_' + p)) + '</div>';
-      if (on1) return o + last(p) + tester(p) + note + '</div><div class="foot">' + btn(t('ai_remove'), async function () { await AI.disconnect(p); if (stack.length > 1) back(); else draw(); }, 'second') + '</div></div>';
-      o += '<ol class="steps"><li><span>' + h(t('ai_1', W.name)) + '</span></li><li><span>' + h(t(p === 'google' ? 'ai_2' : 'ai_2x')) + '</span></li>' + (p === 'mistral' || p === 'openrouter' ? '<li><span>' + h(t('ai_x_' + p)) + '</span></li>' : '') + '<li><span>' + h(t('ai_3')) + '</span></li></ol>' + btn(t('ai_open', W.name), function () { NB.call('openUrl', { url: W.url }); }, 'second')
-        + '<label class="fld">' + h(t('ai_key')) + '<input class="in" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' + note + '<h2 style="margin:26px 0 4px">' + h(t('ai_others')) + '</h2>' + rows(p) + '</div>';
+      var note = '<div class="soft small">' + h(t('ai_note', W.name)) + ' ' + (W.paid ? '' : h(t('ai_nocard')) + ' ') + h(t('ai_p_' + p)) + '</div>';
+      if (on1) return o + (W.paid ? '<p class="strong" style="margin-top:18px">' + h(t('cl_spent', '$' + AI.spent().toFixed(2))) + '</p><p class="grey small">' + h(t('cl_spent_sub')) + '</p>' + pickClaude() : '') + last(p) + tester(p) + note + '</div><div class="foot">' + btn(t('ai_remove'), async function () { await AI.disconnect(p); if (stack.length > 1) back(); else draw(); }, 'second') + '</div></div>';
+      o += '<ol class="steps"><li><span>' + h(t('ai_1', W.name)) + '</span></li><li><span>' + h(t(p === 'google' ? 'ai_2' : 'ai_2x')) + '</span></li>' + (W.paid ? '<li><span>' + h(t('cl_buy')) + '</span></li>' : '') + (p === 'mistral' || p === 'openrouter' ? '<li><span>' + h(t('ai_x_' + p)) + '</span></li>' : '') + '<li><span>' + h(t('ai_3')) + '</span></li></ol>' + btn(t('ai_open', W.name), function () { NB.call('openUrl', { url: W.url }); }, 'second')
+        + (W.paid ? pickClaude() : '') + '<label class="fld">' + h(t('ai_key')) + '<input class="in" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' + note + '<h2 style="margin:26px 0 4px">' + h(t(W.paid ? 'ai_frees' : 'ai_others')) + '</h2>' + rows(p) + paidRows(p) + '</div>';
       return o + '<div class="foot">' + btn(t('ai_connect'), async function (b) {
         var v = document.getElementById('key').value.trim(); if (!v) { document.getElementById('key').focus(); return; }
         b.disabled = true; b.textContent = t('ai_checking');
         try { await AI.connect(v, p); } catch (e) { b.disabled = false; b.textContent = t('ai_connect'); toast(errText(e)); return; }
         toast(t('ai_ok')); if (a.job) { stack.pop(); make(a.job, true); } else back();
       }) + (a.job ? btn(t('ai_without'), function () { stack.pop(); make(a.job, false); }, 'plain') : '') + '</div></div>';
+    },
+    about: function () {
+      function link(k, url) { return '<button class="row2"' + on(function () { return NB.call('openUrl', { url: url }); }) + '><div><div class="strong">' + h(t('ab_' + k)) + '</div><div class="v">' + h(t('ab_' + k + '_v')) + '</div></div><span class="link">' + h(t('ab_open')) + '</span></button>'; }
+      return '<div class="screen white">' + head(t('about')) + '<div class="body"><h1>Qareer</h1><p class="grey">' + h(t('ab_ver', version || '?')) + '</p><p style="margin-top:14px">' + h(t('ab_what')) + '</p><p class="strong" style="margin:14px 0 18px">' + h(t('ab_by')) + '</p>'
+        + link('guide', REPO + '/blob/main/docs/guide.md') + link('privacy', REPO + '/blob/main/docs/privacy.md') + link('new', REPO + '/blob/main/CHANGELOG.md') + link('bug', REPO + '/issues') + link('code', REPO) + link('help', REPO + '/blob/main/CONTRIBUTING.md') + link('gpl', REPO + '/blob/main/LICENSE')
+        + (ownBrowser ? link('engine', 'https://github.com/mozilla-firefox/firefox') : '') + '</div></div>';
     },
     making: function () { return busy(t('making'), t('making_sub')); },
     reading: function () { return busy(t('reading')); },
@@ -677,7 +691,7 @@
     ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
     await Store.load();
     home('jobs');
-    var r = await NB.call('ready'); ownBrowser = !!r.browser;
+    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || '';
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail);

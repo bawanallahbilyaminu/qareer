@@ -1,4 +1,4 @@
-// The person's own free AI keys: Google, Groq, Mistral or OpenRouter. The keys stay in the phone's secure storage
+// The person's own AI keys: free ones from Google, Groq, Mistral or OpenRouter, or a paid one from Anthropic. The keys stay in the phone's secure storage
 // (KeyStoreBox); this file never sees one after it is saved. When one service is used up for the day, the next one answers.
 (function () {
   // Best first. When one is busy or its free allowance is used up, the next one is tried.
@@ -9,9 +9,12 @@
     google: { name: 'Google Gemini', key: /^(AIza|AQ\.)/, url: 'https://aistudio.google.com/apikey' },
     groq: { name: 'Groq', key: /^gsk_/, url: 'https://console.groq.com/keys', like: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], small: 'openai/gpt-oss-20b' },
     mistral: { name: 'Mistral', url: 'https://console.mistral.ai/api-keys', like: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'], small: 'mistral-small-latest' },
-    openrouter: { name: 'OpenRouter', key: /^sk-or-/, url: 'https://openrouter.ai/settings/keys' }
+    openrouter: { name: 'OpenRouter', key: /^sk-or-/, url: 'https://openrouter.ai/settings/keys' },
+    anthropic: { name: 'Claude', key: /^sk-ant-/, url: 'https://platform.claude.com/keys/api-keys', paid: true }
   };
-  var ORDER = ['google', 'groq', 'mistral', 'openrouter'], tired = {}; // tired: services that just said "too much for now"
+  // Best first. Dollars for a million tokens going in and coming out (platform.claude.com, 25 December 2026), to show what was spent.
+  var CLAUDE = [{ id: 'claude-opus-5-6', name: 'Opus 5.6', from: 4, to: 20 }, { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', from: 2, to: 10 }, { id: 'claude-haiku-5-5', name: 'Haiku 5.5', from: 0.1, to: 0.5 }];
+  var ORDER = ['google', 'groq', 'mistral', 'openrouter', 'anthropic'], tired = {}; // tired: services that just said "too much for now"
   function linked() { var a = Store.d.ais || (Store.d.aiOk ? ['google'] : []); return ORDER.filter(function (w) { return a.indexOf(w) >= 0; }); }
   function link(who, yes) { Store.d.ais = ORDER.filter(function (w) { return w === who ? yes : linked().indexOf(w) >= 0; }); Store.d.aiOk = Store.d.ais.length > 0; delete tired[who]; Store.save(); }
   function saved(who, v) { var d = Store.d; if (v !== undefined) { if (who === 'google') d.models = v; else (d.aiModels = d.aiModels || {})[who] = v; } return who === 'google' ? d.models : (d.aiModels || {})[who]; }
@@ -58,7 +61,7 @@
     var r = await NB.call('aiModels', { provider: who });
     if (r.status === 401 || r.status === 403) throw AiError('badkey', r.body);
     if (r.status !== 200) throw AiError('busy', r.status);
-    var all = JSON.parse(r.body).data || [], have = all.map(function (m) { return m.id; }), pick = (WHO[who].like || []).filter(function (m) { return have.indexOf(m) >= 0; });
+    var all = JSON.parse(r.body).data || [], have = all.map(function (m) { return m.id; }), pick = (who === 'anthropic' ? CLAUDE.map(function (m) { return m.id; }) : WHO[who].like || []).filter(function (m) { return have.indexOf(m) >= 0; });
     if (who === 'openrouter') { // only the free ones, so that it can never cost anything
       pick = all.filter(function (m) { return /:free$/.test(m.id) && (m.context_length || 0) >= 16000 && !/vl|vision|coder|guard|safety|embed|rerank|lyria|audio/i.test(m.id); }).map(function (m) {
         var n = ['gpt-oss-120b', 'nemotron-3-ultra', 'nemotron-3-super', 'qwen3', 'llama-3.3-70b', 'gemma-4', 'gpt-oss-20b'].findIndex(function (x) { return m.id.indexOf(x) >= 0; });
@@ -110,24 +113,60 @@
   }
 
   // Asks the connected services in turn. A service that is used up, busy or refuses is passed over for the next one.
+  // small: true for light work, 'write' for a short text that a small free model writes well enough but that a paid one should write.
   async function ask(prompt, schema, small) {
     prompt += '\n\nReply with one JSON object in exactly this shape: ' + JSON.stringify(example(schema));
     var list = linked(), now = Date.now(), first = null;
     if (!list.length) throw AiError('nokey');
+    // Someone who pays for better answers gets them for everything that is written. Light work, such as sorting jobs, stays with a free service.
+    if (small !== true && list.indexOf('anthropic') > 0) list = ['anthropic'].concat(list.filter(function (w) { return w !== 'anthropic'; }));
     list = list.filter(function (w) { return !(tired[w] > now); }).concat(list.filter(function (w) { return tired[w] > now; }));
     for (var i = 0; i < list.length; i++) {
-      try { var ans = await (list[i] === 'google' ? google : chat)(prompt, schema, small, list[i]); note(list[i], ''); return ans; }
+      try { var ans = await speak(list[i])(prompt, schema, small, list[i]); note(list[i], ''); return ans; }
       catch (e) {
         note(list[i], e.code || 'busy');
         if (!e.code || e.code === 'offline' && list.length === 1) throw e;
         console.warn(list[i] + ' did not answer: ' + e.code);
-        if (e.code === 'quota') tired[list[i]] = Date.now() + 120000;
+        if (e.code === 'quota' || e.code === 'credit') tired[list[i]] = Date.now() + 120000;
         if (e.code === 'badkey' || e.code === 'nokey') { if (list.length > 1) link(list[i], false); } // it stopped working, and another one can do the work
-        else if (e.code !== 'quota') saved(list[i], null); // Look up the current models again next time.
+        else if (e.code !== 'quota' && e.code !== 'credit') saved(list[i], null); // Look up the current models again next time.
         e.who = list[i]; if (!first || first.code !== 'quota') first = e;
       }
     }
     throw first;
+  }
+
+  function speak(who) { return who === 'google' ? google : who === 'anthropic' ? claude : chat; }
+
+  // Claude, paid for by the person. When the chosen model cannot answer, only a cheaper one is tried, never a dearer one.
+  function chosen() { var c = (Store.d.claude || {}).model; return CLAUDE.some(function (m) { return m.id === c; }) ? c : CLAUDE[0].id; }
+  // This service wants every object in the schema to say that it is complete.
+  function closed(s) { if (s.type === 'array') return { type: 'array', items: closed(s.items) }; if (s.type !== 'object') return s; var p = {}; for (var k in s.properties) p[k] = closed(s.properties[k]); return { type: 'object', properties: p, required: s.required, additionalProperties: false }; }
+  function spend(m, u) { var c = Store.d.claude = Store.d.claude || {}; if (!u) return; c.spent = (c.spent || 0) + ((u.input_tokens || 0) * m.from + (u.output_tokens || 0) * m.to) / 1e6; c.since = c.since || Date.now(); Store.save(); }
+  async function claude(prompt, schema, small) {
+    var have = saved('anthropic') && saved('anthropic').length ? saved('anthropic') : saved('anthropic', await models('anthropic')), last = null;
+    var from = small === true ? CLAUDE.length - 1 : CLAUDE.findIndex(function (m) { return m.id === chosen(); });
+    var list = CLAUDE.slice(from).filter(function (m) { return have.indexOf(m.id) >= 0; }); if (!list.length) throw AiError('nomodel');
+    for (var i = 0; i < list.length; i++) {
+      for (var how = 0; how < 2; how++) { // the second time without the schema, in case it is refused
+        var b = { model: list[i].id, max_tokens: 16000, system: RULES, messages: [{ role: 'user', content: prompt }], output_config: { effort: small === true ? 'low' : 'medium' } };
+        if (how === 0) b.output_config.format = { type: 'json_schema', schema: closed(schema) };
+        var r = await send('anthropic', list[i].id, b);
+        if (r.status === 200) {
+          try {
+            var c = JSON.parse(r.body); spend(list[i], c.usage);
+            if (c.stop_reason !== 'end_turn') throw new Error('stopped: ' + c.stop_reason); // refused, cut off, or not in the shape we asked for
+            return shaped(c.content.filter(function (p) { return p.type === 'text'; }).map(function (p) { return p.text; }).join(''), schema);
+          } catch (e) { last = AiError('empty', e.message); break; }
+        }
+        if (r.status === 401) throw AiError('badkey', r.body);
+        if (r.status === 402 || r.status === 400 && /credit balance|spend limit|usage limit/i.test(r.body)) throw AiError('credit', r.body);
+        if (r.status === 400) { last = AiError('refused', r.body); continue; }
+        if (r.status === 403) throw AiError('blocked', r.body);
+        last = AiError(r.status === 429 ? 'quota' : 'busy', r.status + ' ' + r.body.slice(0, 200)); break;
+      }
+    }
+    throw last || AiError('busy');
   }
 
   async function google(prompt, schema, small) {
@@ -253,6 +292,7 @@
     LIKE: LIKE, scrub: scrub, facts: facts, honest: honest, review: review,
     ready: function () { return !!Store.d.aiOk; },
     WHO: WHO, ORDER: ORDER, linked: linked,
+    CLAUDE: CLAUDE, chosen: chosen, choose: function (id) { (Store.d.claude = Store.d.claude || {}).model = id; Store.save(); }, spent: function () { return (Store.d.claude || {}).spent || 0; },
     // What the phone's secure storage really holds wins over our own list (after a restore or a reset).
     check: function (keys) { if (!keys) return; var a = linked().filter(function (w) { return keys.indexOf(w) >= 0; }); if (a.length !== linked().length) { Store.d.ais = a; Store.d.aiOk = a.length > 0; Store.save(); } },
     // Saves the key only if the service accepts it. A key pasted on the wrong screen still goes to its own service.
@@ -274,7 +314,7 @@
       var bad = review([str(r.summary)].concat(strs(r.letter)).join('\n'), job.text || job.brief || '');
       if (bad.length) {
         try {
-          var x = await ask('PERSON:\n' + f + '\n\nDRAFT:\n' + JSON.stringify({ summary: str(r.summary), letter: strs(r.letter) }) + '\n\nPROBLEMS:\n' + JSON.stringify(deep(bad.slice(0, 8), me)) + '\n\nRepair only the sentences in PROBLEMS. Say the same thing with a fact from PERSON, in the person\'s own simple words, or take the sentence out. Keep the names of tools and skills. Keep everything else as it is. Give back the whole summary and letter.', O({ summary: S, letter: L }), true);
+          var x = await ask('PERSON:\n' + f + '\n\nDRAFT:\n' + JSON.stringify({ summary: str(r.summary), letter: strs(r.letter) }) + '\n\nPROBLEMS:\n' + JSON.stringify(deep(bad.slice(0, 8), me)) + '\n\nRepair only the sentences in PROBLEMS. Say the same thing with a fact from PERSON, in the person\'s own simple words, or take the sentence out. Keep the names of tools and skills. Keep everything else as it is. Give back the whole summary and letter.', O({ summary: S, letter: L }), 'write');
           if (strs(x.letter).length && review([str(x.summary)].concat(strs(x.letter)).join('\n'), job.text || job.brief || '').length < bad.length) { r.letter = x.letter; if (str(x.summary)) r.summary = x.summary; }
         } catch (e) { console.warn('review skipped: ' + e.code); }
       }
@@ -346,7 +386,7 @@
         + '- "kind" is "knowledge" when the question tests what they know or how they would do something, and "about_me" for everything else. Answer a knowledge question fully and correctly.\n'
         + '- "note_has_fact": true when NOTE tells something about the person, false when it only says how to write, such as "make it formal".\n'
         + '- If the question says how long the answer must be, such as "1-2 sentences", follow it exactly. Otherwise ' + (f.type === 'textarea' ? '40 to 90 words, and never more than ' + rm.words + ' words' : 'one sentence') + '.' + (f.max ? ' At most ' + f.max + ' characters.' : ''),
-        O({ kind: S, answer: S, note_has_fact: { type: 'boolean' } }), true);
+        O({ kind: S, answer: S, note_has_fact: { type: 'boolean' } }), 'write');
       var t = str(r.answer).replace(/\[(removed|email|phone|number|address|link)\]/g, '').replace(/^"|"$/g, '');
       var safe = r.kind === 'knowledge' ? plain(t) : honest(t, fa + ' ' + jt.replace(TOOL, '') + ' ' + f.label + ' ' + o.note + ' ' + (o.was || '') + ' ' + yearsIn(me));
       if (!safe) throw AiError('empty', 'nothing left');
@@ -355,7 +395,7 @@
     },
     // A small question that shows the person that the connection works, and what the AI says.
     test: async function (who) {
-      var r = await (who === 'google' ? google : chat)('Question from a job form: "In words, how would you calculate month-on-month churn from a subscriptions table?" Answer it in one or two simple sentences.\n\nReply with one JSON object in exactly this shape: {"answer":"..."}', O({ answer: S }), true, who);
+      var r = await speak(who)('Question from a job form: "In words, how would you calculate month-on-month churn from a subscriptions table?" Answer it in one or two simple sentences.\n\nReply with one JSON object in exactly this shape: {"answer":"..."}', O({ answer: S }), 'write', who);
       note(who, ''); return plain(str(r.answer));
     },
 

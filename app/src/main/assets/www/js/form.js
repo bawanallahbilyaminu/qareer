@@ -192,7 +192,7 @@
     v.act = 'show';
     if (a.code && a.left) { // Say plainly that the AI did not answer, and why.
       v.act = 'again';
-      bar(t('b_filled', c.done, c.done + c.need), t(a.code === 'quota' ? 'b_ai_quota' : /key|blocked/.test(a.code) ? 'b_ai_key' : 'b_ai_net', who, a.left), t('b_again')); return;
+      bar(t('b_filled', c.done, c.done + c.need), t(/quota|credit/.test(a.code) ? 'b_ai_quota' : /key|blocked/.test(a.code) ? 'b_ai_key' : 'b_ai_net', who, a.left), t('b_again')); return;
     }
     if (c.need && a.off && a.left) say = t('b_ai_off', a.left);
     else say = (v.noAi ? t('b_noai') + ' ' : a.n ? t('b_ai_n', a.n) + ' ' : '') + (c.need === 1 ? t('b_need1') : c.need ? t('b_need', c.need) : v.simple ? t(a.code ? 'b_simple_down' : 'b_simple') : t('b_check'));
