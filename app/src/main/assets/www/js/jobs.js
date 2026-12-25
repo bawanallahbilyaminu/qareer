@@ -93,30 +93,56 @@
   // The advert must still be on the site it claims to be from.
   function on(url, host) { try { var u = new URL(url); return u.protocol === 'https:' && u.hostname.replace(/^www\./, '') === host; } catch (e) { return false; } }
 
+  var KEEP = 21; // days a job stays in the list when its closing date is not known
+  function slug(s) { return s === 'FCT Abuja' ? 'abuja' : s.toLowerCase().replace(/ /g, '-'); }
+
   var SOURCES = {
     myjobmag: {
-      key: function (me) { return Fit.pages(me).concat(Store.d.seeState || me.stateHome || '').join(','); },
       name: 'MyJobMag', home: 'https://www.myjobmag.com/', every: 3 * HOUR,
-      list: async function (me) {
-        var paths = [];
-        [Store.d.seeState, me.stateHome, me.stateOrigin].forEach(function (s) {
-          var p = s && (s === 'FCT Abuja' ? 'abuja' : s.toLowerCase().replace(/ /g, '-'));
-          if (p && paths.indexOf(p) < 0) paths.push(p);
-        });
-        // The person's own kind of work first, then where they live, then the two biggest cities.
-        var urls = Fit.pages(me).map(function (c) { return 'jobs-by-field/' + c; }).concat(paths.slice(0, 1).map(function (p) { return 'jobs-location/' + p; }), paths.slice(0, 1).map(function (p) { return 'jobs-location/' + p + '/2'; }));
-        ['lagos', 'abuja'].forEach(function (p) { if (urls.length < 5 && urls.indexOf('jobs-location/' + p) < 0) urls.push('jobs-location/' + p); });
-        var out = [], err = null;
-        for (var i = 0; i < Math.min(urls.length, 5); i++) {
-          if (i) await wait(1500);
-          try {
-            var l = SOURCES.myjobmag.parseList(await get('https://www.myjobmag.com/' + urls[i])), at = (urls[i].match(/^jobs-location\/([a-z-]+)/) || [])[1], st = at && Places.states.filter(function (s) { return (s === 'FCT Abuja' ? 'abuja' : s.toLowerCase().replace(/ /g, '-')) === at; })[0];
-            if (st) l.forEach(function (j) { if ((j.states || []).indexOf(st) < 0) j.states = (j.states || []).concat(st); }); // the site lists it under this state
-            out = out.concat(l);
-          } catch (e) { err = e; }
+      key: function (me) { return SOURCES.myjobmag.lists(me).map(function (l) { return l.p; }).join(','); },
+      // The site's own lists this person needs, and how many pages of each to read the first time (about 18 jobs a page).
+      lists: function (me) {
+        var l = [];
+        function add(p, deep, st) { if (p && !l.some(function (x) { return x.p === p; })) l.push({ p: p, deep: deep, st: st || '' }); }
+        function state(s, deep) { if (s) add('jobs-location/' + slug(s), deep, s); }
+        (Store.d.jobs.look || []).forEach(function (x) { if (x.st) state(x.st, 10); else add('jobs-by-field/' + x.f, 6); }); // what they searched for
+        state(Store.d.seeState, 10);
+        Fit.pages(me).forEach(function (c) { add('jobs-by-field/' + c, 6); });
+        state(me.stateHome, 10); state(me.stateOrigin, 3);
+        add('jobs-by-date/this-week', 8);
+        return l;
+      },
+      // Reads one page at a time, a little of each list in turn, so the first screens fill quickly. After the first time
+      // it stops at the first page that is mostly what it saw last time.
+      list: async function (me, put, force) {
+        var st = Store.d.jobs, read = st.read = st.read || {}, run = {}, n = 0, bad = 0, err = null, old = iso(new Date(Date.now() - KEEP * 86400000)), l, x;
+        function due(x) {
+          var r = run[x.p], b = read[x.p]; if (r) return !r.end;
+          var age = Date.now() - (b ? b.at : 0); return age < 0 || age >= (force ? 10 * 60000 : 3 * HOUR);
         }
-        if (!out.length && err) throw err;
-        return out;
+        // Asked again for every page: the person may pick another state, or turn the site off, meanwhile.
+        while (n < 45 && Store.d.jobs === st && !(Store.d.off || {}).myjobmag && (l = SOURCES.myjobmag.lists(Store.d.me).filter(due)).length) {
+          x = l.sort(function (a, b) { return (run[a.p] || { n: 0 }).n - (run[b.p] || { n: 0 }).n; })[0];
+          var r = run[x.p] = run[x.p] || { n: 0, seen: {}, ids: [] }, was = read[x.p] || {}, fresh = 0, known = 0;
+          if (n++) await wait(1500);
+          try {
+            var got = SOURCES.myjobmag.parseList(await get('https://www.myjobmag.com/' + x.p + (r.n ? '/' + (r.n + 1) : '')));
+            if (!got.length && !r.n) throw new Error('nothing found');
+            bad = 0; r.n++;
+            got.forEach(function (j) {
+              if (x.st && j.states.indexOf(x.st) < 0) j.states.push(x.st); // the site lists it under this state
+              if (!r.seen[j.id]) { fresh++; r.ids.push(j.id); } r.seen[j.id] = 1;
+              if ((was.ids || []).indexOf(j.id) >= 0) known++;
+            });
+            put(got);
+            var full = was.deep && Date.now() - was.deep < 5 * 86400000;
+            if (!fresh || r.n >= x.deep || full && known * 2 >= got.length || got.every(function (j) { return j.date && j.date < old; })) {
+              r.end = 1; read[x.p] = { at: Date.now(), deep: full ? was.deep : Date.now(), ids: r.ids.slice(0, 40) };
+            }
+          } catch (e) { err = e; r.end = 1; if (++bad > 1 || n === 1) break; }
+        }
+        for (var k in read) if (Date.now() - read[k].at > 10 * 86400000) delete read[k];
+        if (err && (bad > 1 || n === 1)) throw err;
       },
       parseList: function (html) {
         return Array.prototype.map.call(dom(html).querySelectorAll('li.job-list-li'), function (li) {
@@ -160,7 +186,7 @@
       name: 'Hot Nigerian Jobs', home: 'https://www.hotnigerianjobs.com/', every: 3 * HOUR,
       list: async function () { return SOURCES.hotnigerianjobs.parseList(await get('https://www.hotnigerianjobs.com/feed/rss.xml')); },
       parseList: function (xml) {
-        return rss(xml).slice(0, 200).map(function (r) {
+        return rss(xml).slice(0, 400).map(function (r) {
           if (!on(r.link, 'hotnigerianjobs.com') || /career news|list of successful|recruitment exercise/i.test(r.title)) return null;
           var t = splitTitle(r.title), id = (r.link.match(/hotjobs\/(\d+)/) || [])[1], sal = r.text.match(/salary:\s*(.+?)(?:\.\s|$)/i);
           if (!id) return null;
@@ -193,14 +219,23 @@
     },
     ngojobsite: {
       name: 'NGO Job Site', home: 'https://ngojobsite.com/', every: 3 * HOUR,
+      // The site's own post list (WordPress) gives a week of jobs in one small request. The RSS feed is the spare way.
       list: async function () {
-        var a = SOURCES.ngojobsite.parseList(await get('https://ngojobsite.com/feed/'));
-        await wait(1500);
-        try { a = a.concat(SOURCES.ngojobsite.parseList(await get('https://ngojobsite.com/feed/?paged=2'))); } catch (e) { /* one page is enough */ }
-        return a;
+        var deep = !Store.d.jobs.list.some(function (j) { return j.src === 'ngojobsite'; }) || !(Store.d.jobs.src.ngojobsite || {}).wide;
+        try {
+          var a = SOURCES.ngojobsite.parsePosts(await get('https://ngojobsite.com/wp-json/wp/v2/posts?per_page=' + (deep ? 100 : 30) + '&_fields=date,link,title,content'));
+          if (a.length) { Store.d.jobs.src.ngojobsite.wide = 1; return a; }
+        } catch (e) { console.warn('ngojobsite post list: ' + e.message); await wait(1500); }
+        return SOURCES.ngojobsite.parseList(await get('https://ngojobsite.com/feed/'));
       },
-      parseList: function (xml) {
-        return rss(xml).map(function (r) {
+      parsePosts: function (json) {
+        return SOURCES.ngojobsite.rows(JSON.parse(json).map(function (p) {
+          return { title: clean(dom(p.title.rendered).body.textContent), link: p.link, html: p.content.rendered, date: String(p.date).slice(0, 10) };
+        }));
+      },
+      parseList: function (xml) { return SOURCES.ngojobsite.rows(rss(xml)); },
+      rows: function (l) {
+        return l.map(function (r) {
           var t = splitTitle(r.title);
           if (!on(r.link, 'ngojobsite.com') || !t[1]) return null; // Posts without "at <organisation>" are articles.
           var body = dom(r.html).body, text = blockText(body).replace(/\nThe post .* appeared first on [\s\S]*$/, '');
@@ -215,7 +250,7 @@
       open: async function () { return {}; } // The feed already carries the whole advert.
     },
     greenhouse: {
-      name: 'Company career pages', home: '', every: 6 * HOUR,
+      whole: true, name: 'Company career pages', home: '', every: 6 * HOUR,
       boards: { moniepoint: 'Moniepoint', oneacrefund: 'One Acre Fund', resolvetosavelives: 'Resolve to Save Lives', alxafrica: 'ALX Africa' },
       list: async function () {
         var out = [], err = null, b = SOURCES.greenhouse.boards;
@@ -243,7 +278,7 @@
       parseJob: function (d) { var t = document.createElement('textarea'); t.innerHTML = d.content || ''; return { text: blockText(dom(t.value).body) }; }
     },
     jobicy: {
-      name: 'Jobicy', home: 'https://jobicy.com/', every: 6 * HOUR,
+      whole: true, name: 'Jobicy', home: 'https://jobicy.com/', every: 6 * HOUR,
       list: async function () { return SOURCES.jobicy.parseList(await get('https://jobicy.com/api/jobs?count=50&geo=anywhere')); },
       parseList: function (json) {
         return (JSON.parse(json).jobs || []).filter(function (j) { return /anywhere|worldwide|nigeria|africa/i.test(j.jobGeo) && on(j.url, 'jobicy.com'); }).map(function (j) {
@@ -269,45 +304,85 @@
     return iso(d);
   }
 
+  // Adds what was just read to what the phone already has, and keeps what was learnt about a job before.
+  function merge(st, k, got, whole) {
+    var old = {}, now = {};
+    st.list.forEach(function (j) { if (j.src === k) old[j.id] = j; });
+    got.forEach(function (j) {
+      var o = old[j.id]; now[j.id] = 1; if (!o) return;
+      (o.states || []).forEach(function (s) { if (j.states.indexOf(s) < 0) j.states.push(s); });
+      if (o.opened) ['text', 'apply', 'closes', 'subs', 'roles', 'experience', 'education', 'opened', 'where'].forEach(function (f) { if (o[f] !== undefined) j[f] = o[f]; });
+    });
+    st.list = st.list.filter(function (j) { return j.src !== k || !whole && !now[j.id]; }).concat(got);
+    tidy(st);
+  }
+  var RANK = ['ngojobsite', 'greenhouse', 'myjobmag', 'hotnigerianjobs', 'jobicy'], MOST = { myjobmag: 900, hotnigerianjobs: 500, ngojobsite: 250 };
+  function plain(x) { return String(x || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(limited|ltd|plc|nigeria|company|the|and)\b/g, ' ').replace(/ +/g, ' ').trim(); }
+  function tidy(st) {
+    var seen = {}, count = {}, today = iso(new Date()), old = iso(new Date(Date.now() - KEEP * 86400000)), me = Store.d.me, near = [Store.d.seeState, me.stateHome].concat((st.look || []).map(function (x) { return x.st; })).filter(Boolean);
+    function newest(a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.src === 'jobicy' ? 1 : 0) - (b.src === 'jobicy' ? 1 : 0); }
+    // Many sites carry the same advert. Keep one, from the site that gives the most help.
+    var l = st.list.sort(function (a, b) { return (b.opened ? 1 : 0) - (a.opened ? 1 : 0) || RANK.indexOf(a.src) - RANK.indexOf(b.src); }).filter(function (j) {
+      if ((j.closes && j.closes < today) || !(SOURCES[j.src] || {}).whole && !j.closes && j.date && j.date < old) return false;
+      var same = j.org && !/recruitment|positions/i.test(j.title) ? plain(j.title) + '|' + plain(j.org) + '|' + (j.src === 'greenhouse' || j.src === 'jobicy' ? j.id : '') : j.id;
+      if (seen[j.id] || seen[same]) { // the other site may know one more state for it
+        var o = seen[same]; if (o && o.id !== j.id) (j.states || []).forEach(function (s) { o.states = o.states || []; if (o.states.indexOf(s) < 0) o.states.push(s); });
+        return false;
+      }
+      seen[j.id] = seen[same] = j; return true;
+    });
+    // A phone should not hold everything. The ones in the person's state and kind of work stay before the others.
+    function mine(j) { return (j.opened ? 4 : 0) + ((j.states || []).some(function (s) { return near.indexOf(s) >= 0; }) ? 2 : 0) + (Fit.role(j, me) ? 2 : 0); }
+    if (l.length > 400) l = l.map(function (j) { return [mine(j), j]; }).sort(function (a, b) { return b[0] - a[0] || newest(a[1], b[1]); }).map(function (x) { return x[1]; })
+      .filter(function (j) { count[j.src] = (count[j.src] || 0) + 1; return count[j.src] <= (MOST[j.src] || 200); });
+    st.list = l.sort(newest);
+    for (var k in st.src) st.src[k].n = l.filter(function (j) { return j.src === k; }).length;
+  }
+  function changed() { var m = (Store.d.jobs.src || {}).myjobmag, off = (Store.d.off || {}).myjobmag; return !!m && !off && !m.err && m.key !== SOURCES.myjobmag.key(Store.d.me); }
+
   var busy = null;
   window.Jobs = {
     SOURCES: SOURCES, emails: emails, blockText: blockText, closing: closing, howToApply: howToApply, clean: clean, iso: iso, web: web,
     // Refreshes sources that are due. Saved jobs stay when a site cannot be reached.
     refresh: function (force, onStep) {
-      if (busy) return busy;
+      // Something else was asked for while it was reading: look again when it is done.
+      if (busy) return busy.then(function (r) { return changed() ? Jobs.refresh(false, onStep) : r; });
       busy = (async function () {
-        var st = Store.d.jobs; st.src = st.src || {}; var off = Store.d.off || {}, today = iso(new Date()), failed = 0, asked = 0;
+        var st = Store.d.jobs; st.src = st.src || {}; var off = Store.d.off || {}, failed = 0, asked = 0;
         await Promise.all(Object.keys(SOURCES).map(async function (k) {
           var s = SOURCES[k], m = st.src[k] = st.src[k] || { at: 0 };
-          if (off[k]) { st.list = st.list.filter(function (j) { return j.src !== k; }); m.at = 0; return; }
-          var about = s.key ? s.key(Store.d.me) : ''; if (m.key !== about) { m.key = about; m.at = 0; } // the person now lives elsewhere or wants other work
+          if (off[k]) { st.list = st.list.filter(function (j) { return j.src !== k; }); m.at = 0; m.wide = 0; if (k === 'myjobmag') st.read = {}; return; }
+          if (s.key && m.key !== s.key(Store.d.me)) m.at = 0; // the person now lives elsewhere or wants other work
           var age = Date.now() - m.at;
           if (age >= 0 && age < (force ? 10 * 60000 : s.every)) return;
           asked++;
+          function put(got) { if (Store.d.jobs !== st || (Store.d.off || {})[k]) return; merge(st, k, got, s.whole); if (onStep) onStep(); }
           try {
-            var got = await s.list(Store.d.me), old = {};
-            if (!got.length) throw new Error('nothing found');
-            st.list.forEach(function (j) { if (j.src === k) old[j.id] = j; });
-            got.forEach(function (j) { var o = old[j.id]; if (o && o.opened) ['text', 'apply', 'closes', 'subs', 'roles', 'experience', 'education', 'opened', 'where'].forEach(function (f) { if (o[f] !== undefined) j[f] = o[f]; }); });
-            st.list = st.list.filter(function (j) { return j.src !== k; }).concat(got);
-            m.at = Date.now(); m.n = got.length; m.err = '';
+            var got = await s.list(Store.d.me, put, force);
+            if (got) { if (!got.length) throw new Error('nothing found'); put(got); }
+            m.at = Date.now(); m.err = ''; if (s.key) m.key = s.key(Store.d.me);
           } catch (e) { failed++; m.err = String(e.message || e).slice(0, 80); console.warn('source ' + k + ' failed: ' + m.err); }
           if (onStep) onStep();
         }));
-        // Many sites carry the same advert. Keep one, from the site that gives the most help.
-        var seen = {}, RANK = ['ngojobsite', 'greenhouse', 'myjobmag', 'hotnigerianjobs', 'jobicy'];
-        function plain(x) { return String(x || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(limited|ltd|plc|nigeria|company|the|and)\b/g, ' ').replace(/ +/g, ' ').trim(); }
-        st.list = st.list.sort(function (a, b) { return (b.opened ? 1 : 0) - (a.opened ? 1 : 0) || RANK.indexOf(a.src) - RANK.indexOf(b.src); }).filter(function (j) {
-          var same = j.org && !/recruitment|positions/i.test(j.title) ? plain(j.title) + '|' + plain(j.org) + '|' + (j.src === 'greenhouse' || j.src === 'jobicy' ? j.id : '') : j.id;
-          if (seen[j.id] || seen[same] || (j.closes && j.closes < today)) return false;
-          seen[j.id] = seen[same] = 1; return true;
-        }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.src === 'jobicy' ? 1 : 0) - (b.src === 'jobicy' ? 1 : 0); }).slice(0, 500);
+        tidy(st);
         st.at = Date.now();
         Store.save();
         return { asked: asked, failed: failed };
       })();
       busy.then(function () { busy = null; }, function () { busy = null; });
       return busy;
+    },
+    // What the person typed in the search box: MyJobMag has a list for each state and each kind of work, so the app reads
+    // the one that fits. True when there is something new to read.
+    look: function (words) {
+      var st = Store.d.jobs, now = Date.now(), l = (st.look || []).filter(function (x) { return now - x.at < 5 * 86400000; }), add = [];
+      if ((Store.d.off || {}).myjobmag || String(words).trim().length < 2) return false;
+      Places.inText(words).slice(0, 1).forEach(function (s) { add.push({ st: s, at: now }); });
+      var f = Fit.field(words); if (f) add.push({ f: f, at: now });
+      if (!add.length) return false;
+      st.look = add.concat(l.filter(function (x) { return !add.some(function (y) { return y.st === x.st && y.f === x.f; }); })).slice(0, 4);
+      Store.save();
+      return add.some(function (x) { var r = (st.read || {})[x.st ? 'jobs-location/' + slug(x.st) : 'jobs-by-field/' + x.f]; return !r || now - r.at > 3 * HOUR; });
     },
     // Reads one advert in full, once, when the person opens it.
     // Read before version 0.5, when the link to the form was missed.

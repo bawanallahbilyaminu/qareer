@@ -6,7 +6,7 @@ window.WORDS = {
   search: ['Search job, company or state', 'Nemi aiki, kamfani ko jiha'], chip_all: ['All', 'Duka'], chip_near: ['My state', 'Jihata'], chip_remote: ['Remote', 'Daga gida'],
   add_cv: ['Add your CV', 'Saka CV ɗinka'], add_cv_sub: ['See which jobs fit you', 'Ga ayyukan da suka dace da kai'],
   by_form: ['Apply by form', 'Nema ta fom'], by_email: ['Apply by email', 'Nema ta imel'], by_page: ['Apply on website', 'Nema a shafin yanar gizo'], closes: ['Closes {x}', 'Za a rufe {x}'], posted: ['Posted {x}', 'An saka {x}'],
-  practice: ['Practice job', 'Aikin gwaji'], loading_jobs: ['Finding jobs...', 'Ana neman ayyuka...'], no_jobs: ['No job matches this. Try another word.', 'Babu aikin da ya dace. Gwada wata kalma.'],
+  practice: ['Practice job', 'Aikin gwaji'], loading_jobs: ['Finding jobs...', 'Ana neman ayyuka...'], more_jobs: ['Looking for more jobs...', 'Ana neman ƙarin ayyuka...'], no_jobs: ['No job matches this. Try another word.', 'Babu aikin da ya dace. Gwada wata kalma.'],
   no_net: ['Could not reach the job websites. Check your internet, then try again.', 'Ba a samu shiga shafukan ayyuka ba. Duba intanet ɗinka, ka sake gwadawa.'], some_failed: ['Some job websites did not answer. Showing the rest.', 'Wasu shafukan ba su amsa ba. Ga sauran.'],
   more: ['Show more jobs', 'Nuna ƙarin ayyuka'], refresh: ['Look for new jobs', 'Nemo sabbin ayyuka'], refresh_soon: ['The list is already new. Try again in 10 minutes.', 'Jerin sabo ne. Sake gwadawa bayan minti 10.'],
   paste_link: ['Found a job on WhatsApp or a website?', 'Ka ga aiki a WhatsApp ko wani shafi?'], paste_sub: ['Paste the link or message here', 'Liƙa adireshin ko saƙon a nan'],

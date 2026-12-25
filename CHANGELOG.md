@@ -1,5 +1,10 @@
 # What is new
 
+## 1.1.1
+- Many more jobs. Qareer reads more pages of MyJobMag and a whole week of NGO Job Site, not only the newest page.
+- Jobs stay in the list for three weeks, or until they close. Before, older open jobs were lost at each refresh.
+- Search for a state or a kind of work, such as "Sokoto" or "IT officer", and Qareer looks for more of those jobs on MyJobMag.
+
 ## 1.1.0
 - Connect the AI first, then add your CV. The AI fills in your details from it. Your name, phone, email and address are still read on the phone and are not sent to the AI. You can skip the AI.
 - Pull the list of jobs down from the top to look for new ones.

@@ -62,7 +62,7 @@
     },
     // 0 to 100. "f" is the list of what they have and lack, when the advert was read.
     score: function (j, me, f) {
-      var p = person(me), pick = Store.d.picks && Store.d.picks[j.id], id = j.id + (j.opened ? '*' : '') + (pick ? pick.s : '');
+      var p = person(me), pick = Store.d.picks && Store.d.picks[j.id], id = j.id + (j.opened ? '*' : '') + (j.states || []).length + (pick ? pick.s : '');
       if (p.seen[id] !== undefined) return p.seen[id];
       var r = Fit.role(j, me), s = r, st = j.states || [];
       f = typeof f === 'function' ? f(j) : f;
@@ -90,6 +90,8 @@
       if (!out.length) out = ['Customer Care Officer', 'Sales Representative', 'Administrative Officer', 'Store Keeper', 'Data Officer'];
       return out.filter(function (x, i) { return out.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === i; }).slice(0, 6);
     },
+    // The MyJobMag category that a search is about, or ''.
+    field: function (words) { var k = kinds(words)[0]; return k ? k[2] : ''; },
     // MyJobMag categories to read for this person: what they want first, then what they did or studied.
     pages: function (me) {
       var l = kinds((me.wants || []).join(' ; ')).concat(kinds((me.work || []).map(function (w) { return w.title; }).join(' ; ')), kinds((me.edu || []).map(function (e) { return e.course; }).join(' ; '))).map(function (k) { return k[2]; });

@@ -142,6 +142,7 @@
   function listHtml() {
     var l = visible(), out = '';
     if (loading && !l.length) out += '<p class="grey" role="status" style="padding:6px 4px 14px">' + h(t('loading_jobs')) + '</p>';
+    else if (loading) out += '<p class="grey small" role="status" style="padding:0 4px 10px">' + h(t('more_jobs')) + '</p>';
     if (loadErr && !loading) out += '<div class="warn" role="status">' + h(t(loadErr)) + '</div>';
     var g = hasMe() ? l.filter(function (j) { return j._good; }).length : 0, was = '';
     out += l.slice(0, limit).map(function (j) { // two headings, so it is clear where the best ones end
@@ -157,8 +158,10 @@
   function list() { var e = document.getElementById('list'); if (e) e.innerHTML = listHtml(); }
   async function refresh(force) {
     var had = {}; D().jobs.list.forEach(function (j) { had[j.id] = 1; });
+    // New jobs come page by page. They are shown as they come only while the person is at the top, so nothing moves under a finger.
+    var drawn = 0, step = function () { if (is('jobs') && window.pageYOffset < 200 && (Date.now() - drawn > 4000 || !visible().length)) { drawn = Date.now(); list(); } };
     loading = true; loadErr = ''; if (is('jobs')) list();
-    var r; try { r = await Jobs.refresh(force, function () { if (is('jobs')) list(); }); } finally { loading = false; }
+    var r; try { r = await Jobs.refresh(force, step); } finally { loading = false; }
     if (r.asked && r.failed === r.asked) loadErr = 'no_net'; else if (r.failed) loadErr = 'some_failed';
     if (force) { var n = D().jobs.list.filter(function (j) { return !had[j.id]; }).length; if (!r.asked) toast(t('refresh_soon')); else if (n || r.failed < r.asked) toast(n > 1 ? t('got_n', n) : t('got_' + n)); }
     if (is('jobs')) list();
@@ -181,7 +184,7 @@
     async function end() {
       var go = far > NEED && is('jobs') && !busy; if (!go) { stop(); return; }
       busy = true; stop(); box.firstChild.style.transform = ''; box.className = 'on spin'; words('loading_jobs'); show(56);
-      try { await refresh(true); } catch (e) { fail(e); } finally { busy = false; box.className = ''; show(0); }
+      try { await Promise.race([refresh(true), new Promise(function (r) { setTimeout(r, 6000); })]); } catch (e) { fail(e); } finally { busy = false; box.className = ''; show(0); }
     }
     document.addEventListener('touchstart', function (e) {
       if (busy || !is('jobs') || !sheet.hidden || e.touches.length !== 1 || window.pageYOffset > 0) return;
@@ -214,8 +217,9 @@
     jobs: function (a, s) {
       var me = D().me;
       s.after = function () {
-        var i = document.getElementById('q'), tm;
-        i.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { query = i.value; limit = 30; list(); }, 180); });
+        var i = document.getElementById('q'), tm, tl;
+        i.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { query = i.value; limit = 30; list(); }, 180);
+          clearTimeout(tl); tl = setTimeout(function () { if (is('jobs') && Jobs.look(i.value)) refresh(false); }, 1500); });
       };
       return '<div class="screen"><div class="top"><div class="row"><h1>' + h(filter === 'near' ? t('jobs_near', seen()) : filter === 'remote' ? t('jobs_remote') : t('jobs_ng')) + '</h1><button class="lang" lang="' + (D().lang === 'ha' ? 'en' : 'ha') + '"' + on(flip) + '>' + h(t('lang_btn')) + '</button></div>'
         + '<label class="search">' + ic('search') + '<input id="q" type="search" enterkeyhint="search" aria-label="' + h(t('search')) + '" placeholder="' + h(t('search')) + '" value="' + h(query) + '"></label>'
