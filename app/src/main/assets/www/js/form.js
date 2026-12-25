@@ -53,6 +53,7 @@
     if (p.wall) { v.walls = (v.walls || 0) + 1; v.act = v.walls > 1 && !v.grab ? 'outside' : ''; bar(t('b_wall'), t(v.act ? 'b_wall_again' : 'b_wall_sub'), v.act ? t('b_browser') : ''); if (!v.act) late(v, turn); return; }
     if (v.grab) { v.act = 'grab'; bar(t('b_grab'), t('b_grab_sub'), t('b_use')); return; }
     if (/(^|\.)accounts\.google\.com$/.test(host(p.url))) { v.act = 'browser'; bar(t('b_google'), t('b_google_sub'), t('b_browser')); return; }
+    if (!p.login && await evaluate('__nemi.open()')) { await wait(700); if (!live(v) || v.turn !== turn) return; p = v.page = await evaluate('__nemi.page()') || p; }
     var n = await evaluate('__nemi.fresh()');
     if (n >= 3 || (n >= 1 && /form|apply|application|career|recruit/i.test(p.url) && !p.login)) {
       v.act = 'fill';
@@ -216,7 +217,8 @@
         keep(v, p.l || []);
         if (v.peek) continue; // the person is on our screen, writing an answer
         await lookHere(v);
-        if (p.t && p.n === 0 && v.act !== 'done') { v.act = 'done'; v.filled = false; bar(t('b_thanks'), '', t('done')); continue; }
+        if (v.act === 'done' && !p.t) { await look(v); continue; } // more questions opened: it was not sent after all
+        if (p.t && v.act !== 'done') { v.act = 'done'; v.filled = false; bar(t('b_thanks'), '', t('done')); continue; }
         if (v.filled) {
           // The next step of the same form is filled by itself, once the person is not in the middle of typing.
           if (p.n >= 1) v.due = true;
@@ -224,7 +226,9 @@
           if (v.due && !p.w && !/^http:/.test(p.u) && (v.auto2[p.s] || 0) < 2) { v.auto2[p.s] = (v.auto2[p.s] || 0) + 1; await fill(v).catch(function (e) { console.warn('next step: ' + e.message); if (live(v)) { v.act = 'fill'; bar(t('b_new'), '', t('b_fill')); } }); }
           else if (v.due && !p.w) { v.due = false; v.act = 'fill'; v.filled = false; v.last = ''; bar(t('b_new'), '', t('b_fill')); }
           else await count(v);
-        } else if (!v.act && !v.grab && !v.page.checking && await evaluate('__nemi.checking()')) { v.page.checking = true; v.act = 'outside'; bar(t('b_wall'), t('b_wall_in'), t('b_browser')); }
+        } else if (!v.act && !v.grab && !v.page.login && await evaluate('__nemi.open()')) { v.act = ''; }
+        else if (!v.act && !v.grab && !v.page.checking && await evaluate('__nemi.checking()')) { v.page.checking = true; v.act = 'outside'; bar(t('b_wall'), t('b_wall_in'), t('b_browser')); }
+        else if (!v.act && !v.grab && p.n >= 3 && v.auto && !/^http:/.test(p.u)) { v.auto = false; await fill(v); }
         else if (!v.act && !v.grab && p.n >= 3) { v.act = 'fill'; bar(t('b_form'), '', t('b_fill')); }
       } catch (e) { /* the page is changing */ }
     }

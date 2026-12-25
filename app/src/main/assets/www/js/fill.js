@@ -332,6 +332,50 @@
   // A real press can also send the form when the page's maker forgot to mark a button. While we press, nothing can be sent.
   function noSend(e) { e.preventDefault(); e.stopImmediatePropagation(); }
   function guard(yes) { roots().forEach(function (r) { r[yes ? 'addEventListener' : 'removeEventListener']('submit', noSend, true); }); }
+  // Controls the person can answer. all: also those in a section that is closed.
+  function controls(root, all) {
+    return Array.prototype.filter.call(root.querySelectorAll('input,select,textarea'), function (e) {
+      return !/^(hidden|submit|button|image|reset|search|password)$/.test(String(e.type).toLowerCase()) && !/captcha/i.test((e.name || '') + (e.id || '')) && !sideForm(e) && (all || shown(e));
+    });
+  }
+  // A button that still has to be pressed to send the application.
+  function sendButton() {
+    return roots().some(function (r) { return Array.prototype.some.call(r.querySelectorAll('button,input[type=submit],input[type=button],[role=button],a[class*=btn],a[class*=button],a[class*=Button]'), function (b) {
+      return /^(apply|submit|send)( (my|your|this|the))?( (application|form|cv|resume))?$/i.test(txt(b.value && b.tagName === 'INPUT' ? b.value : b.textContent)) && !b.closest('nav,footer') && !sideForm(b) && shown(b);
+    }); });
+  }
+  // Was it sent? Many forms carry words of thanks above questions that are still open, so the words alone are never enough.
+  function thanks(body) {
+    var re = /thank you for (applying|your application|submitting)|application (has been |was |is )?(successfully )?(submitted|received|sent)|response has been recorded|successfully (submitted|applied)/gi, t = body.slice(0, 6000), m, sure = false;
+    while (!sure && (m = re.exec(t))) sure = !/\b(once|after|when|until|unless|if|before|not|cannot|will be|every|each|any|no)\b[^.!?\n]*$/i.test(t.slice(Math.max(0, m.index - 70), m.index));
+    if (!sure && !/thank you for your interest/i.test(t) || sendButton()) return false;
+    var n = 0, all = 0; roots().forEach(function (r) { n += controls(r).length; all += controls(r, true).length; });
+    return sure ? n < 3 : !all;
+  }
+  // Sections of a form that are closed, such as "Profile Information >". Each is opened once; the person may close it again.
+  var pressed = new WeakSet();
+  function openSections() {
+    var n = 0, all = roots().some(function (r) { return controls(r, true).length > 0; }) || sendButton();
+    function press(e) { pressed.add(e); n++; if (e.tagName === 'DETAILS') e.open = true; else e.click(); }
+    if (!all) return 0;
+    guard(true);
+    try {
+      roots().forEach(function (r) {
+        var whole = Array.prototype.filter.call(r.querySelectorAll('a,button,[role=button]'), function (e) { return /^\W*(expand|open|show) all( sections)?\W*$/i.test(txt(e.textContent)) && shown(e) && inPage(e); })[0];
+        if (whole) { if (!pressed.has(whole)) press(whole); return; }
+        Array.prototype.forEach.call(r.querySelectorAll('details:not([open])'), function (e) { if (!pressed.has(e) && controls(e, true).length) press(e); });
+        Array.prototype.forEach.call(r.querySelectorAll('[aria-expanded=false]'), function (e) {
+          if (pressed.has(e) || !shown(e) || !inPage(e) || e.hasAttribute('aria-haspopup') || /^(INPUT|SELECT|TEXTAREA|LI)$/.test(e.tagName) || /^(combobox|listbox|menuitem|treeitem|option)$/.test(e.getAttribute('role') || '') || e.closest('nav,header,footer,[role=navigation],[role=menu],[role=menubar],[class*=select]')) return;
+          var id = e.getAttribute('aria-controls'), box = id && document.getElementById(id), p = e;
+          for (var i = 0; !box && i < 3 && p; i++, p = p.parentElement) if (p.nextElementSibling && !p.nextElementSibling.matches('[aria-expanded]') && !p.nextElementSibling.querySelector('[aria-expanded]')) { box = p.nextElementSibling; }
+          if (box && !box.contains(e) && controls(box, true).length && !controls(box).length) press(e);
+        });
+      });
+    } finally { guard(false); }
+    return n;
+  }
+  // A link that only works on this page, and does not go to another one.
+  function inPage(e) { var a = e.closest('a[href]'); return !a || /^\s*(#|javascript:)/i.test(a.getAttribute('href')); }
   function openList(f) {
     var e = f.el, id = e.getAttribute('aria-controls') || e.getAttribute('aria-owns'), root = e.getRootNode(), l = id && root.getElementById && root.getElementById(id);
     var ant = e.closest('.ant-select') && Array.prototype.filter.call(document.querySelectorAll('.ant-select-dropdown'), function (d) { return !/dropdown-hidden|slide-up-leave/.test(d.className) && d.getBoundingClientRect().height > 2 && (!l || d.contains(l)); }).pop();
@@ -471,7 +515,7 @@
       return { ways: ways(), wall: wall(), checking: checking(), url: location.href, title: document.title, h1: h1 ? txt(h1.textContent).slice(0, 200) : '', advert: advert(), post: posting(), frames: frames, text: body.slice(0, 30000), count: fields.length,
         captcha: !!document.querySelector('iframe[src*=captcha],.g-recaptcha,.h-captcha,.cf-turnstile'),
         login: !!document.querySelector('input[type=password]') || /accounts\.google\.com|login\.microsoftonline/.test(location.host),
-        thanks: /(thank you for (applying|your application|your interest|submitting)|application (has been |was )?(successfully )?(submitted|received)|response has been recorded|successfully (submitted|applied))/i.test(body.slice(0, 6000)) };
+        thanks: thanks(body) };
     },
     fill: function (plan) {
       state = { busy: true, step: 'fill' }; guard(true);
@@ -528,6 +572,7 @@
       });
       return { done: done, need: need, check: check };
     },
+    open: openSections,
     fresh: function () {
       var before = fields, n = 0;
       var had = before.map(function (f) { return f.el; });

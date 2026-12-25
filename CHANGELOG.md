@@ -1,6 +1,10 @@
 # What is new
 
-## Next version
+## 1.1.0
+- Connect the AI first, then add your CV. The AI fills in your details from it. Your name, phone, email and address are still read on the phone and are not sent to the AI. You can skip the AI.
+- Pull the list of jobs down from the top to look for new ones.
+- Forms with closed sections: Qareer opens the sections and fills them too.
+- Qareer no longer says "It looks like it was sent" on a form that was not sent yet.
 - The "could not reach the job websites" message now changes language too.
 
 ## 1.0.0
