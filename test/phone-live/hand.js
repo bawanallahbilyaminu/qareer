@@ -1,5 +1,5 @@
 // A hand on the simulated phone. node hand.js tap "words" | type <id> <text> | text | wait "regex" [seconds] | job tap "regex" | job text | job js <code> | js <code> | shot <file>
-const { execFileSync } = require('child_process'), fs = require('fs'), PKG = 'dev.bgod.qareer', ADB = process.env.ADB || 'adb';
+const { execFileSync } = require('child_process'), fs = require('fs'), PKG = 'ng.com.halalnumeriq.qareer', ADB = process.env.ADB || 'adb';
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 5e7 }).trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 async function page(isJob) {
   const all = await (await fetch('http://127.0.0.1:9333/json')).json(), t = all.find(x => x.url && x.type === 'page' && x.url.includes('app.qareer.invalid') !== isJob && x.url !== 'about:blank');

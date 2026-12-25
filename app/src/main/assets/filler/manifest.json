@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Qareer form helper",
   "version": "1.0",
-  "browser_specific_settings": { "gecko": { "id": "filler@qareer.bgod.dev" } },
+  "browser_specific_settings": { "gecko": { "id": "filler@qareer.halalnumeriq.com.ng" } },
   "content_scripts": [
     { "matches": ["http://*/*", "https://*/*"], "js": ["filler.js"], "run_at": "document_start" }
   ],

@@ -41,7 +41,7 @@
 
         <provider
             android:name=".Docs"
-            android:authorities="dev.bgod.qareer.docs"
+            android:authorities="ng.com.halalnumeriq.qareer.docs"
             android:exported="false"
             android:grantUriPermissions="true" />
     </application>

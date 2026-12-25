@@ -1,4 +1,4 @@
-package dev.bgod.qareer;
+package ng.com.halalnumeriq.qareer;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -46,7 +46,7 @@ import java.util.Locale;
  * A page may open another page over itself (tabs); going back closes that one.
  */
 final class GeckoPage implements JobPage {
-    private static final String FILLER = "resource://android/assets/filler/", FILLER_ID = "filler@qareer.bgod.dev";
+    private static final String FILLER = "resource://android/assets/filler/", FILLER_ID = "filler@qareer.halalnumeriq.com.ng";
     private static final long PORT_WAIT = 4000;
     private static GeckoRuntime runtime;
     private static GeckoResult<WebExtension> filler;

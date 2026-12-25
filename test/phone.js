@@ -1,6 +1,6 @@
 // Drives the debug build on a connected phone or emulator, through the real Android code.
 // Usage: node test/phone.js <adb> [screenshots folder] [first|second]
-const { execFileSync } = require('child_process'), fs = require('fs'); const ADB = process.argv[2], dir = process.argv[3] || '/tmp/shots', PKG = 'dev.bgod.qareer';
+const { execFileSync } = require('child_process'), fs = require('fs'); const ADB = process.argv[2], dir = process.argv[3] || '/tmp/shots', PKG = 'ng.com.halalnumeriq.qareer';
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 5e7 }).trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const check = (n, ok, i) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '  -> ' + JSON.stringify(i))); if (!ok) { bad++; process.exitCode = 1; } };
 const ME = { nationality: 'Nigerian', first: 'Amina', middle: '', last: 'Sani', phone: '08031234567', email: 'amina.sani@example.com', gender: 'female', dob: '1999-04-12', marital: 'single', stateHome: 'Kano', city: 'Kano', address: '12 Zoo Road, Kano', stateOrigin: 'Kano', lga: 'Nasarawa', edu: [{ qual: 'B.Sc.', course: 'Public Health', school: 'Bayero University Kano', grade: 'Second Class Upper', from: '2017', to: '2021' }], nysc: 'done', nyscYear: '2022', work: [{ title: 'Field Assistant', org: 'Unguwa Health Project', place: 'Kano', from: '2023-02', to: '', now: true, tasks: 'Visited 40 homes each week' }], skills: ['Microsoft Excel'], certs: [], languages: ['Hausa', 'English'], refs: [] };
