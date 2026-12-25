@@ -57,8 +57,10 @@
 
   // "State your notice period" is an instruction, not a question about a state.
   function verbs(l) { return l.replace(/\b(kindly |please )?state (your|the|why|how|any|if|whether|when|what|which|clearly|briefly|below|here|in|a|all|expected|current|preferred)\b(?! of (origin|residence))/g, '$2'); }
+  // "Make reference to your results" and "reference number" are not about a referee.
+  function noCite(l) { return l.replace(/\breference (to|number|no|code|id)\b/g, ' '); }
   function keyOf(f) {
-    var l = verbs(norm(f.label)), s = norm(f.section);
+    var l = noCite(verbs(norm(f.label))), s = noCite(norm(f.section));
     if (f.kind === 'secret') return 'never';
     if (RULES[0][1].test(l)) return 'never';
     if (f.kind === 'tick' && (RULES[1][1].test(l) || /\b(agree|accept|confirm|consent|terms)\b/.test(l))) return 'consent';
@@ -324,7 +326,7 @@
   }
 
   window.Match = {
-    norm: norm, plain: plain, fits: fits, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
+    norm: norm, noCite: noCite, plain: plain, fits: fits, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
     // Sorts the page's questions: plan = ready answers, ask = for the AI, need = only the person can answer.
     plan: function (fields, me, ctx) {
       var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };
@@ -334,7 +336,7 @@
         if (f.value && (f.done || f.touched || f.kind !== 'select' && f.kind !== 'drop')) return;
         var key = keyOf(f);
         if (key === 'never') { out.danger = true; out.need.push(f); return; }
-        if (key !== 'consent' && key !== 'private' && key !== 'follow' && key !== 'letter' && key !== 'yourself' && Open.kind(f)) { // "Why are you applying for this role?" is not a question about the role's name
+        if (key !== 'consent' && key !== 'private' && key !== 'follow' && key !== 'letter' && key !== 'yourself' && (Open.kind(f) || f.type === 'textarea' && f.label.length > 120)) { // a whole paragraph is never a question for one word from the profile // "Why are you applying for this role?" is not a question about the role's name
           var mine = Memory.recall(f, ctx.job), ms = mine && fit(f, shape(f, { text: mine.text, check: true }));
           if (ms) out.plan.push(ms); else out.ask.push(f);
           return;

@@ -67,6 +67,10 @@ public class MainActivity extends Activity {
     private JobPage job;
     private LinearLayout panel;
     private TextView host, barTitle, barSub, barButton, helpButton;
+    private boolean hasAnswers, visible, stopped;
+    private int deaths;
+    private String firstUrl = "";
+    private AlertDialog leaving;
     private View bottomInset;
     private FrameLayout root;
 
@@ -154,7 +158,7 @@ public class MainActivity extends Activity {
         host.setSingleLine(true);
         top.addView(host, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = icon("\u2715", "Close");
-        close.setOnClickListener(v -> closeJob());
+        close.setOnClickListener(v -> leaveForm(this::closeJob));
         top.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
         p.addView(top);
 
@@ -296,7 +300,7 @@ public class MainActivity extends Activity {
         }
         @Override public void leave(Uri link, boolean tapped) { leaveApp(link, tapped); }
         @Override public void download(String url) { openOutside(url); }
-        @Override public void died() { closeJob(); }
+        @Override public void died() { root.post(MainActivity.this::reopen); }
         @Override public String word(String name) { return pageWords.optString(name); }
     }
 
@@ -344,15 +348,39 @@ public class MainActivity extends Activity {
 
     private void destroyJob() {
         panel.setVisibility(View.GONE);
+        stopped = hasAnswers = false;
         if (job == null) return;
         ((ViewGroup) panel.getTag()).removeAllViews();
         job.destroy();
         job = null;
     }
 
+    /** Back and Close are easy to press by accident, so a form with answers on it closes only when the person says so. */
+    private void leaveForm(Runnable go) {
+        if (!hasAnswers || job == null) { go.run(); return; }
+        if (leaving != null && leaving.isShowing()) return;
+        leaving = new AlertDialog.Builder(this).setMessage(pageWords.optString("leave"))
+                .setPositiveButton(pageWords.optString("stay"), null)
+                .setNegativeButton(pageWords.optString("close"), (d, w) -> go.run()).show();
+    }
+
+    /** The page stopped working, mostly because Android needed its memory. Opens it again instead of closing the form. */
+    private void reopen() {
+        if (job == null) return;
+        if (!visible) { stopped = true; return; } // when the person comes back to the app
+        stopped = false;
+        String url = job.url().isEmpty() ? firstUrl : job.url();
+        ((ViewGroup) panel.getTag()).removeAllViews();
+        job.destroy();
+        makeJobView(url);
+        event("jobDied", obj("url", url));
+        if (++deaths > 3) event("jobFailed", obj("url", url)); // the person can press Try again
+        else job.load(url);
+    }
+
     private void goBack() {
         if (panel.getVisibility() == View.VISIBLE) {
-            if (job == null || !job.back()) closeJob();
+            leaveForm(() -> { if (job == null || !job.back()) closeJob(); });
         } else if (uiReady) {
             ui.evaluateJavascript("NB.back()", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
         } else {
@@ -454,8 +482,8 @@ public class MainActivity extends Activity {
         i.setAction(Intent.ACTION_MAIN);
     }
 
-    @Override protected void onStart() { super.onStart(); if (job != null) job.awake(true); }
-    @Override protected void onStop() { super.onStop(); if (job != null) job.awake(false); }
+    @Override protected void onStart() { super.onStart(); visible = true; if (job != null) job.awake(true); if (stopped) reopen(); }
+    @Override protected void onStop() { super.onStop(); visible = false; if (job != null) job.awake(false); }
 
     @Override protected void onDestroy() {
         destroyJob();
@@ -577,6 +605,8 @@ public class MainActivity extends Activity {
                 otherFileLabel = a.optString("otherFile", otherFileLabel);
                 pageWords = a.optJSONObject("words") == null ? new JSONObject() : a.getJSONObject("words");
                 destroyJob();
+                firstUrl = url;
+                deaths = 0;
                 makeJobView(url);
                 bar(a);
                 showHost(url);
@@ -608,6 +638,7 @@ public class MainActivity extends Activity {
     }
 
     private void bar(JSONObject a) {
+        hasAnswers = a.optBoolean("ask");
         barTitle.setText(a.optString("title"));
         String sub = a.optString("sub"), button = a.optString("button");
         barSub.setText(sub);

@@ -75,7 +75,7 @@ final class GeckoPage implements JobPage {
     private final List<Tab> tabs = new ArrayList<>();
     private final List<Ask> asks = new ArrayList<>();
     private int nextAsk = 1;
-    private boolean gone;
+    private boolean gone, dead;
 
     /** The engine needs Android 8, and more memory than the smallest phones have. */
     static boolean fits(Context c) {
@@ -129,6 +129,7 @@ final class GeckoPage implements JobPage {
         view.setSession(t.session);
         t.session.setActive(true);
         t.session.setFocused(true);
+        t.session.setPriorityHint(GeckoSession.PRIORITY_HIGH); // the form in use is the last thing Android should stop
     }
 
     private Tab tab() {
@@ -179,13 +180,20 @@ final class GeckoPage implements JobPage {
                 if (r.body != null) try { r.body.close(); } catch (java.io.IOException ignored) { /* the phone's browser fetches it again */ }
                 owner.download(r.uri);
             }
-            @Override public void onCrash(GeckoSession s) { owner.died(); }
-            @Override public void onKill(GeckoSession s) { owner.died(); }
+            @Override public void onCrash(GeckoSession s) { lost(t, "crashed"); }
+            @Override public void onKill(GeckoSession s) { lost(t, "was stopped by Android"); }
         });
         t.session.setPromptDelegate(new Prompts());
         listen(t);
         tabs.add(t);
         return t;
+    }
+
+    private void lost(Tab t, String how) {
+        Log.w("Qareer", "the page " + how);
+        if (gone || dead) return; // pages share processes, so several can be lost at once
+        dead = true;
+        owner.died();
     }
 
     private void close(Tab t) {

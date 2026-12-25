@@ -9,7 +9,10 @@
   var OTHERS = /\brefer(ee|ence)s?\b|\bnext of kin\b|\bemergency\b|\bguarantor\b|\bspouse\b|\bfather\b|\bmother\b|\bparent\b|\bguardian\b|\bsupervisor\b|\bkin\b/;
   var SMALL = /^(your|the|a|an|please|enter|type|select|choose|provide|give|state|write|what|which|is|are|of|for|do|you|have|if|any|kindly|here|in|to|my|url|link|profile|username)$/;
 
-  function keyFor(x) { return Match.qkey((OTHERS.test(norm(x.section)) && !OTHERS.test(norm(x.label)) ? x.section + ' ' : '') + x.label); }
+  // "Make reference to your results" does not ask for a referee.
+  function others(s) { return OTHERS.test(Match.noCite(norm(s))); }
+
+  function keyFor(x) { return Match.qkey((others(x.section) && !others(x.label) ? x.section + ' ' : '') + x.label); }
   function soft(k) { return k.replace(/[.:/%&+]/g, ' ').split(/ +/).filter(function (w, i, a) { return w && !SMALL.test(w) && a.indexOf(w) === i; }).sort().join(' '); }
   function card(v) { // looks like a bank card number
     var d = String(v).replace(/[ -]/g, ''), sum = 0; if (!/^\d{13,19}$/.test(d)) return false;
@@ -24,7 +27,7 @@
   }
   // Facts that also belong in "My details", so that a form with other words for them is filled too.
   function toMe(d, x) {
-    if (OTHERS.test(norm(x.section)) || OTHERS.test(norm(x.label))) return;
+    if (others(x.section) || others(x.label)) return;
     var me = d.me, key = Match.keyOf({ label: x.label, section: '', kind: 'text', type: x.type }), v = x.value, f = d.fromForm = d.fromForm || {};
     function put(k, val) { if (val && (!me[k] || f[k])) { me[k] = val; f[k] = 1; } }
     if (key === 'linkedin') { if (/linkedin\.com\/|^[\w-]{4,}$/i.test(v)) put('linkedin', v); }
@@ -40,7 +43,7 @@
 
   window.Memory = {
     allowed: allowed,
-    askable: function (f) { var l = norm(f.label); return !SECRET.test(l) && !OTHERS.test(l); }, // the AI may help with this question
+    askable: function (f) { var l = norm(f.label); return !SECRET.test(l) && !others(l); }, // the AI may help with this question
     // What the person told the AI in their own words ("I have solar"). It goes to the AI again on other forms, and they can delete it.
     tell: function (q, a) {
       var d = Store.d, k = Match.qkey(q); a = String(a || '').trim(); if (!a) return;
