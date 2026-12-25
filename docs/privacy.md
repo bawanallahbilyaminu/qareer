@@ -18,3 +18,13 @@ Each AI service has its own rules. Google and Mistral may use what free users se
 ## Deleting your data
 
 **My details** has a button that deletes everything Qareer keeps on your phone.
+
+## The web page
+
+This part is about the page at qareer.halalnumeriq.com.ng, not the app. The app counts nothing and tells us nothing.
+
+We count visits to the page, to learn which posts bring people to it. We record the website or campaign link you came from, your country, the kind of device, browser and operating system, and whether you pressed a download link. We do this with our own software on our own server. It sets no cookies, and no analytics or advertising company receives anything. Your IP address is used for a moment to work out the country and a code that changes every day; it is not stored with the counts, and we cannot follow anyone from one day to the next. We delete the counts after 24 months, and their backups 14 days later.
+
+If you do not want to be counted, open [qareer.halalnumeriq.com.ng/?stats=off](https://qareer.halalnumeriq.com.ng/?stats=off) once in the browser you use, which keeps that choice in that browser only, or turn on Do Not Track or Global Privacy Control in it.
+
+The page is run by Halal Numeriq Limited, Sokoto, Nigeria. Questions: [hello@halalnumeriq.com.ng](mailto:hello@halalnumeriq.com.ng).

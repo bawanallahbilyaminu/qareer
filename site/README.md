@@ -1,6 +1,6 @@
 # The Qareer website
 
-The page at qareer.halalnumeriq.com.ng. Plain HTML and CSS in `public/`: no build step, scripts, cookies or analytics.
+The page at qareer.halalnumeriq.com.ng. Plain HTML and CSS in `public/`: no build step and no cookies. The one script, `public/visits.js`, counts visits with our own Umami, as the page and `docs/privacy.md` say. Change those words before adding an event to it. The app counts nothing.
 
 - The Download buttons use `releases/latest/download/Qareer.apk` and `Qareer-arm64.apk`, so every GitHub release must attach files with exactly those names and must not be a pre-release. The page then needs no change for a new version. Update the file size in `index.html` if it changes a lot.
 - What the page says about the app comes from `README.md` and `docs/`. Change both together.
@@ -10,6 +10,8 @@ The page at qareer.halalnumeriq.com.ng. Plain HTML and CSS in `public/`: no buil
 ## Publish
 
 On the server, `/opt/qareer-site` holds `deploy/compose.yaml`, `deploy/nginx.conf`, `.env` with `QAREER_SITE_PORT=<port>`, and the page in `site/`. CloudPanel's reverse proxy sends the domain to that port and handles HTTPS. From this repository on the laptop:
+
+When a change needs a new `deploy/nginx.conf`, put that in place first and reload nginx: the old page works with the new policy, but the counting is blocked under the old one.
 
 ```
 rsync -avn --delete site/public/ vps:/opt/qareer-site/site/   # lists what would change
