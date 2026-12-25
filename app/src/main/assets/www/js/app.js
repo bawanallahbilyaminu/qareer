@@ -39,9 +39,9 @@
   NB.on('back', back);
   // Leaves the "Help me answer" screen and shows the employer's page again, with or without a new answer.
   function helped(text) { stack.pop(); draw(); return Form.back(text); }
-  Form.onHelp = function (f, job) { 
+  Form.onHelp = function (f, job, own) { // own: this employer says answers must not come from AI
     // Words the person typed on the form themselves are improved at once: that is what they pressed the button for.
-    go('help', { f: f, job: job, note: '', typed: f.mine ? f.value : '', text: f.mine ? '' : f.value || '' });
+    go('help', { f: f, job: job, own: own, note: '', typed: f.mine ? f.value : '', text: f.mine ? '' : f.value || '' });
     if (f.mine && AI.ready()) { var b = document.querySelector('[data-better] .btn'); if (b) b.click(); }
   };
   function is(name) { var s = stack[stack.length - 1]; return s && s.name === name; }
@@ -275,6 +275,7 @@
       }
       var gap = has && /\[[^\]]+\]/.test(a.text);
       return '<div class="screen white">' + head(t('h_title')) + '<div class="body"><h2>' + h(f.label) + '</h2>' + (f.note ? '<p class="grey" style="margin-top:6px">' + h(f.note) + '</p>' : '')
+        + (a.own ? '<div class="warn">' + h(t('h_own')) + '</div>' : '')
         + (a.typed ? '<p class="grey" style="margin-top:12px"><b>' + h(t('h_typed')) + '</b> ' + h(a.typed) + '</p>' : '')
         + '<label class="fld">' + h(t(has ? 'h_change' : a.typed ? 'h_more' : 'h_note')) + '<small>' + h(t('h_note_sub')) + '</small><textarea class="in" id="hn" style="min-height:84px" placeholder="' + h(t('h_eg')) + '">' + h(a.note) + '</textarea></label>'
         + '<div style="margin-top:12px"' + (a.typed ? ' data-better="1"' : '') + '>' + btn(!AI.ready() ? t('ai_title') : t(has ? 'h_again' : a.typed ? 'h_better' : 'h_write'), write(''), has ? 'second' : '') + '</div>' + (has || a.typed ? '' : '<p class="grey small" style="margin-top:8px">' + h(t('h_empty')) + '</p>')

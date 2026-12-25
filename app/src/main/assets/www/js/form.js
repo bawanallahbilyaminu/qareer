@@ -15,14 +15,12 @@
   var SELF = /^(firstName|middleName|lastName|fullName|email|altEmail|phone|whatsapp|linkedin|website|nin|address|city|dob|dobPart|never|consent)$/;
   function noAi(v, more) { var x = ((v.page || {}).text || '') + ' ' + (more || ''); v.noAi = NOAI.test(x) || OWN.test(x); }
   async function lookHere(v) {
-    if (v.noAi && v.help !== 'b_own') { v.help = 'b_own'; v.here = null; if (shownBar) bar(shownBar[0], shownBar[1], shownBar[2]); }
-    if (v.noAi) return;
     var f = !v.page || v.page.wall ? null : await evaluate('window.__nemi?__nemi.current():null');
     if (!live(v)) return; if (offer(v, f) && shownBar) bar(shownBar[0], shownBar[1], shownBar[2]);
   }
   // What the button under the page offers: to write, to improve the person's own words, to change an answer, or to go to a question.
   function offer(v, f) {
-    var was = v.help; v.here = helps(f) && !v.noAi ? f : null; if (v.noAi) { v.help = 'b_own'; return was !== v.help; }
+    var was = v.help; v.here = helps(f) ? f : null;
     v.help = v.here ? (!f.value ? 'b_help' : f.mine ? 'b_better' : 'b_change') : v.filled && !f && v.ask ? 'b_tap' : ''; // a name or a salary is chosen: nothing to offer, and never a jump to another question
     return was !== v.help;
   }
@@ -96,9 +94,9 @@
     async function put(list) { if (list.length) await evaluate('__nemi.fill(' + JSON.stringify(list) + ')'); return settle(v, turn); }
     if (!await restore(v, put)) return;
     var fields = await evaluate('__nemi.fields()') || [], d = Store.d, me = d.me;
-    // Some employers say answers must not come from AI. Then the thinking questions stay with the person.
+    // Some employers say answers must not come from AI. The person decides: the AI still writes, and we say plainly that it is only a draft.
     noAi(v, fields.map(function (f) { return f.label; }).join(' '));
-    var useAi = AI.ready() && !v.noAi, ctx = { job: v.job, answers: d.answers, letter: v.app.letter, source: v.job.sample ? '' : (Jobs.SOURCES[v.job.src] || {}).name, ai: useAi };
+    var useAi = AI.ready(), ctx = { job: v.job, answers: d.answers, letter: v.app.letter, source: v.job.sample ? '' : (Jobs.SOURCES[v.job.src] || {}).name, ai: useAi };
     var plan = Match.plan(fields, me, ctx);
     v.danger = plan.danger;
     bar(t('b_filling'), '');
@@ -145,7 +143,7 @@
     if (!await put(got.filter(function (g) { return !g.need; }))) return;
     rest = ask.filter(function (f) { return has[f.id] !== 1; });
     // The AI left it out: use what the rules found, or a short answer from the person's own details.
-    if (!v.noAi && rest.length) {
+    if (rest.length) {
       var own = rest.map(function (f) { return has[f.id] === 2 ? null : more.spare[f.id] || Open.answer(f, me, v.job, v.app.pitch); }).filter(Boolean), had = {};
       if (own.length) {
         if (!await put(own)) return;
@@ -196,15 +194,15 @@
       v.act = 'again';
       bar(t('b_filled', c.done, c.done + c.need), t(a.code === 'quota' ? 'b_ai_quota' : /key|blocked/.test(a.code) ? 'b_ai_key' : 'b_ai_net', who, a.left), t('b_again')); return;
     }
-    if (c.need && v.noAi) say = t('b_noai'); else if (c.need && a.off && a.left) say = t('b_ai_off', a.left);
-    else say = (a.n ? t('b_ai_n', a.n) + ' ' : '') + (c.need === 1 ? t('b_need1') : c.need ? t('b_need', c.need) : v.simple ? t(a.code ? 'b_simple_down' : 'b_simple') : t('b_check'));
+    if (c.need && a.off && a.left) say = t('b_ai_off', a.left);
+    else say = (v.noAi ? t('b_noai') + ' ' : a.n ? t('b_ai_n', a.n) + ' ' : '') + (c.need === 1 ? t('b_need1') : c.need ? t('b_need', c.need) : v.simple ? t(a.code ? 'b_simple_down' : 'b_simple') : t('b_check'));
     bar(t('b_filled', c.done, c.done + c.need), say, c.need || c.check ? t('b_show') : '');
   }
   // Goes to the next question and says what it wants from the person.
   async function show() {
     var n = await evaluate('__nemi.next()'); if (!n) return;
     var f = await evaluate('__nemi.current()'); offer(s, f);
-    bar(t(n.need ? 'b_one' : 'b_look', n.at, n.of), n.note || t(n.need ? s.here ? 'b_write_or' : 'b_write' : 'b_read_it'), t('b_next'));
+    bar(t(n.need ? 'b_one' : 'b_look', n.at, n.of), n.note || t(n.need ? s.here ? 'b_write_or' : 'b_write' : s.noAi && f && !f.mine && f.kind === 'text' && f.value.split(' ').length > 5 ? 'b_own' : 'b_read_it'), t('b_next'));
   }
 
   // Forms change under us: answers typed by the person, a next page, a thank-you page.
@@ -281,8 +279,7 @@
   });
   NB.on('jobHelp', async function () {
     var v = s; if (!v || v.peek) return;
-    if (v.noAi) { bar(t('b_noai'), t('b_noai_why'), shownBar[2]); return; }
-    try { await lookHere(v); if (!v.here) { if (v.ask) { await evaluate('__nemi.goTo(' + v.ask + ')'); await lookHere(v); } return; } v.peek = true; v.asked = v.here; await NB.call('jobPeek', { show: false }); Form.onHelp(v.here, v.job); } catch (e) { v.peek = false; console.warn('help: ' + e.message); NB.call('jobPeek', { show: true }); }
+    try { await lookHere(v); if (!v.here) { if (v.ask) { await evaluate('__nemi.goTo(' + v.ask + ')'); await lookHere(v); } return; } v.peek = true; v.asked = v.here; await NB.call('jobPeek', { show: false }); Form.onHelp(v.here, v.job, v.noAi); } catch (e) { v.peek = false; console.warn('help: ' + e.message); NB.call('jobPeek', { show: true }); }
   });
   NB.on('jobButton', async function () {
     var v = s; if (!v) return;

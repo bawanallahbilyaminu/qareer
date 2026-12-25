@@ -25,6 +25,6 @@ const REFS = [{ name: 'Musa Bello', role: 'Programme Manager', org: 'Unguwa Heal
     const want = (require('./pages/real/expected.json')[n] || {}); let bad = []; for (const k in want) { const key = Object.keys(got).find(g => g.trim().startsWith(k)); if (want[k][0] === '~' ? !String(got[key]).includes(want[k].slice(1)) : JSON.stringify(got[key] && got[key].length ? got[key] : '') !== JSON.stringify(want[k].length ? want[k] : '')) bad.push([k, got[key], want[k]]); } check(n + ': ' + Object.keys(want).length + ' answers as expected, not submitted', !bad.length && !got._sub, bad);
     await S.event('jobClosed'); await S.sleep(300);
   }
-  if (FORMS.includes('oaf-kano')) check('employer that asks for no AI answers: the AI is not used', !Object.keys(asked).some(q => /launched a new product/.test(q)));
+  if (FORMS.includes('oaf-kano')) check('employer that asks for no AI answers: the AI still helps', Object.keys(asked).some(q => /launched a new product/.test(q)), Object.keys(asked));
   check('AI got no personal details', !/amina|sani\b|8031234567|Zoo Road|1999|Musa Bello/i.test(S.ai.map(a => a.body).join(' ')), (S.ai.map(a => a.body).join(' ').match(/.{120}(amina|sani\b|8031234567|Zoo Road|1999|Musa Bello).{40}/ig) || []).slice(0, 4)); check('no errors', !S.errors.length, S.errors); await S.stop();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
