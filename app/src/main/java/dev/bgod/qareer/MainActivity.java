@@ -183,19 +183,18 @@ public class MainActivity extends Activity {
         bar.addView(barButton, lp);
         p.addView(bar);
 
-        // "Help me write this answer": shown while a question that needs words is chosen on the page.
-        helpButton = text(16, getColor(R.color.indigo), true);
-        helpButton.setGravity(Gravity.CENTER);
-        helpButton.setMinHeight(dp(50));
-        helpButton.setPadding(dp(16), dp(8), dp(16), dp(8));
-        helpButton.setBackgroundColor(getColor(R.color.pale));
-        helpButton.setVisibility(View.GONE);
-        helpButton.setOnClickListener(v -> event("jobHelp", null));
-        p.addView(helpButton, new LinearLayout.LayoutParams(-1, -2));
-
         FrameLayout hole = new FrameLayout(this);
         hole.setId(View.generateViewId());
         p.addView(hole, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // Help from the AI with one answer. It sits under the page, so it stays just above the keyboard while the person types.
+        helpButton = text(17, getColor(R.color.ink), true);
+        helpButton.setGravity(Gravity.CENTER);
+        helpButton.setMinHeight(dp(52));
+        helpButton.setPadding(dp(16), dp(8), dp(16), dp(8));
+        helpButton.setVisibility(View.GONE);
+        helpButton.setOnClickListener(v -> event("jobHelp", null));
+        p.addView(helpButton, new LinearLayout.LayoutParams(-1, -2));
         p.setTag(hole);
         return p;
     }
@@ -617,6 +616,7 @@ public class MainActivity extends Activity {
         barButton.setVisibility(button.isEmpty() ? View.GONE : View.VISIBLE);
         String help = a.optString("help");
         helpButton.setText(help);
+        helpButton.setBackgroundColor(getColor(a.optBoolean("helpOn") ? R.color.mango : R.color.pale));
         helpButton.setVisibility(help.isEmpty() ? View.GONE : View.VISIBLE);
     }
 

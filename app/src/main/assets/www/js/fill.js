@@ -546,12 +546,13 @@
       l[at].show.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return { at: at + 1, of: l.length, need: l[at].mark === 'need', note: l[at].note || '', label: l[at].label };
     },
+    goTo: function (id) { var f = byId[id]; if (!f || !f.el.isConnected) return false; here = id; f.show.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true; },
     // The question the person is on: the box they tapped, or the one we scrolled to last.
     current: function () {
       var a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
       var f = fields.filter(function (x) { return x.el === a; })[0]; if (f) here = f.id;
       f = byId[here]; if (!f || !f.el.isConnected || !shown(f.show)) return null;
-      return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, max: f.max, hint: f.hint, note: f.note || '', value: read(f) };
+      return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, max: f.max, hint: f.hint, note: f.note || '', value: read(f), mine: touched.has(f.el) && read(f) !== f.wrote };
     },
     ways: ways, wall: wall, checking: checking,
     // Answers the person gave themselves: what a field holds now, when neither we nor the page put it there.

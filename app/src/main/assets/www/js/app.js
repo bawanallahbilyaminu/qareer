@@ -39,7 +39,11 @@
   NB.on('back', back);
   // Leaves the "Help me answer" screen and shows the employer's page again, with or without a new answer.
   function helped(text) { stack.pop(); draw(); return Form.back(text); }
-  Form.onHelp = function (f, job) { go('help', { f: f, job: job, note: '', text: f.value || '' }); };
+  Form.onHelp = function (f, job) { 
+    // Words the person typed on the form themselves are improved at once: that is what they pressed the button for.
+    go('help', { f: f, job: job, note: '', typed: f.mine ? f.value : '', text: f.mine ? '' : f.value || '' });
+    if (f.mine && AI.ready()) { var b = document.querySelector('[data-better] .btn'); if (b) b.click(); }
+  };
   function is(name) { var s = stack[stack.length - 1]; return s && s.name === name; }
 
   function head(title) { return '<div class="bar"><button class="back" aria-label="' + h(t('close')) + '"' + on(back) + '>' + ic('back') + '</button><span>' + h(title) + '</span></div>'; }
@@ -264,15 +268,16 @@
         return async function (b) {
           stay(); if (!AI.ready()) { go('ai', {}); return; }
           Array.prototype.forEach.call(root.querySelectorAll('.btn,.opt'), function (x) { x.disabled = true; }); b.textContent = t('h_busy');
-          try { var r = await AI.draft(f, a.job, D().me, { note: a.note, was: a.text, how: how }); a.text = r.text; a.made = true; if (r.fact && !how) Memory.tell(f.label, a.note); }
+          try { var r = await AI.draft(f, a.job, D().me, { note: [a.typed, a.note].filter(Boolean).join('\n'), was: a.text, how: how, better: !!a.typed && !a.text }); a.text = r.text; a.made = true; if (r.fact && !how) Memory.tell(f.label, a.note || a.typed); }
           catch (e) { if (s === stack[stack.length - 1]) { draw(true); toast(errText(e)); } return; }
           if (s === stack[stack.length - 1]) { draw(true); el('ha').scrollIntoView({ block: 'center' }); }
         };
       }
       var gap = has && /\[[^\]]+\]/.test(a.text);
       return '<div class="screen white">' + head(t('h_title')) + '<div class="body"><h2>' + h(f.label) + '</h2>' + (f.note ? '<p class="grey" style="margin-top:6px">' + h(f.note) + '</p>' : '')
-        + '<label class="fld">' + h(t(has ? 'h_change' : 'h_note')) + '<small>' + h(t('h_note_sub')) + '</small><textarea class="in" id="hn" style="min-height:84px" placeholder="' + h(t('h_eg')) + '">' + h(a.note) + '</textarea></label>'
-        + '<div style="margin-top:12px">' + btn(!AI.ready() ? t('ai_title') : t(has ? 'h_again' : 'h_write'), write(''), has ? 'second' : '') + '</div>' + (has ? '' : '<p class="grey small" style="margin-top:8px">' + h(t('h_empty')) + '</p>')
+        + (a.typed ? '<p class="grey" style="margin-top:12px"><b>' + h(t('h_typed')) + '</b> ' + h(a.typed) + '</p>' : '')
+        + '<label class="fld">' + h(t(has ? 'h_change' : a.typed ? 'h_more' : 'h_note')) + '<small>' + h(t('h_note_sub')) + '</small><textarea class="in" id="hn" style="min-height:84px" placeholder="' + h(t('h_eg')) + '">' + h(a.note) + '</textarea></label>'
+        + '<div style="margin-top:12px"' + (a.typed ? ' data-better="1"' : '') + '>' + btn(!AI.ready() ? t('ai_title') : t(has ? 'h_again' : a.typed ? 'h_better' : 'h_write'), write(''), has ? 'second' : '') + '</div>' + (has || a.typed ? '' : '<p class="grey small" style="margin-top:8px">' + h(t('h_empty')) + '</p>')
         + (has ? '<label class="fld" style="margin-top:22px">' + h(t(a.made ? 'h_check' : 'h_now')) + '<textarea class="in" id="ha" style="min-height:190px">' + h(a.text) + '</textarea></label>' + (gap ? '<div class="warn">' + h(t('h_gap')) + '</div>' : '')
           + '<div class="opts"><button class="opt"' + on(write('shorter')) + '>' + h(t('h_short')) + '</button><button class="opt"' + on(write('longer')) + '>' + h(t('h_long')) + '</button></div>' : '')
         + '</div>' + (has ? '<div class="foot">' + btn(t('h_use'), function () { stay(); if (!a.text) { el('ha').focus(); return; } if (/\[[^\]]+\]/.test(a.text)) { toast(t('h_gap')); el('ha').focus(); return; } return helped(a.text); }) + '</div>' : '') + '</div>';
