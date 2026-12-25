@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://qareer.halalnumeriq.com.ng/sitemap.xml
