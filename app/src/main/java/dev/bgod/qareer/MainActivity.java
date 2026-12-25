@@ -482,7 +482,7 @@ public class MainActivity extends Activity {
         i.setAction(Intent.ACTION_MAIN);
     }
 
-    @Override protected void onStart() { super.onStart(); visible = true; if (job != null) job.awake(true); if (stopped) reopen(); }
+    @Override protected void onStart() { super.onStart(); visible = true; if (stopped) reopen(); else if (job != null) job.awake(true); }
     @Override protected void onStop() { super.onStop(); visible = false; if (job != null) job.awake(false); }
 
     @Override protected void onDestroy() {
