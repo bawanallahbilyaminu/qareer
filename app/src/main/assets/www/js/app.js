@@ -1,6 +1,6 @@
 // Our screens. Text from job websites is always escaped with h() before it is shown.
 (function () {
-  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '';
+  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '', arm64 = false;
   var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '', ownBrowser = false;
   var D = function () { return Store.d; };
 
@@ -193,7 +193,7 @@
       return '<div class="screen"><div class="top"><div class="row"><h1>' + h(filter === 'near' ? t('jobs_near', seen()) : filter === 'remote' ? t('jobs_remote') : t('jobs_ng')) + '</h1><button class="lang" lang="' + (D().lang === 'ha' ? 'en' : 'ha') + '"' + on(flip) + '>' + h(t('lang_btn')) + '</button></div>'
         + '<label class="search">' + ic('search') + '<input id="q" type="search" enterkeyhint="search" aria-label="' + h(t('search')) + '" placeholder="' + h(t('search')) + '" value="' + h(query) + '"></label>'
         + '<div class="chips">' + ['all', 'near', 'remote'].map(function (c) { return '<button class="chip" aria-pressed="' + (filter === c) + '"' + on(function () { if (c === 'near' && (!seen() || filter === 'near')) { pickState(); return; } filter = c; limit = 30; draw(); }) + '>' + (c === 'near' ? h(seen() || t('chip_near')) + '<span class="car" aria-hidden="true"></span>' : h(t('chip_' + c))) + '</button>'; }).join('') + '</div>' + (filter === 'near' ? '<button class="swap"' + on(pickState) + '>' + h(t('other_state')) + '</button>' : '') + '</div>'
-        + '<div class="body">' + (hasMe() ? '' : '<button class="card mango"' + on(function () { go('start'); }) + '>' + ic('doc', 28) + '<span><span class="t">' + h(t('add_cv')) + '</span><br>' + h(t('add_cv_sub')) + '</span></button>')
+        + '<div class="body">' + (update() ? '<button class="card"' + on(getNew) + '><div class="strong">' + h(t('up_new', update())) + '</div><div class="o">' + h(t('up_sub')) + '</div></button>' : '') + (hasMe() ? '' : '<button class="card mango"' + on(function () { go('start'); }) + '>' + ic('doc', 28) + '<span><span class="t">' + h(t('add_cv')) + '</span><br>' + h(t('add_cv_sub')) + '</span></button>')
         + (hasMe() && !(me.wants || []).length && !D().goalAsked ? '<button class="card mango"' + on(function () { edit('goal'); }) + '>' + ic('bag', 28) + '<span><span class="t">' + h(t('goal_card')) + '</span><br>' + h(t('goal_card_sub')) + '</span></button>' : '')
         + '<div id="list">' + listHtml() + '</div>'
         + '<button class="card"' + on(function () { go('paste'); }) + '><div class="strong">' + h(t('paste_link')) + '</div><div class="o">' + h(t('paste_sub')) + '</div></button></div>' + nav('jobs') + '</div>';
@@ -349,6 +349,7 @@
     about: function () {
       function link(k, url) { return '<button class="row2"' + on(function () { return NB.call('openUrl', { url: url }); }) + '><div><div class="strong">' + h(t('ab_' + k)) + '</div><div class="v">' + h(t('ab_' + k + '_v')) + '</div></div><span class="link">' + h(t('ab_open')) + '</span></button>'; }
       return '<div class="screen white">' + head(t('about')) + '<div class="body"><h1>Qareer</h1><p class="grey">' + h(t('ab_ver', version || '?')) + '</p><p style="margin-top:14px">' + h(t('ab_what')) + '</p><p class="strong" style="margin:14px 0 18px">' + h(t('ab_by')) + '</p>'
+        + '<button class="row2"' + on(async function () { if (update()) return getNew(); toast(t('up_wait')); var ok = await look(true); draw(true); toast(t(!ok ? 'up_fail' : update() ? 'up_new' : 'up_ok', update())); }) + '><div><div class="strong">' + h(update() ? t('up_new', update()) : t('up_check')) + '</div><div class="v">' + h(t(update() ? 'up_sub' : 'up_check_v')) + '</div></div><span class="link">' + h(t(update() ? 'up_get' : 'up_look')) + '</span></button>'
         + link('guide', REPO + '/blob/main/docs/guide.md') + link('privacy', REPO + '/blob/main/docs/privacy.md') + link('new', REPO + '/blob/main/CHANGELOG.md') + link('bug', REPO + '/issues') + link('code', REPO) + link('help', REPO + '/blob/main/CONTRIBUTING.md') + link('gpl', REPO + '/blob/main/LICENSE')
         + (ownBrowser ? link('engine', 'https://github.com/mozilla-firefox/firefox') : '') + '</div></div>';
     },
@@ -667,7 +668,7 @@
 
   // ---------- backup and delete ----------
   async function backup() {
-    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; d.jobs = { at: 0, list: [] };
+    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; delete d.update; d.jobs = { at: 0, list: [] };
     var files = {}, names = d.apps.reduce(function (a, x) { return a.concat([x.cv, x.letterFile]); }, d.cv ? [d.cv.file] : []);
     for (var i = 0; i < names.length; i++) { try { files[names[i]] = await NB.call('fileRead', { name: names[i] }); } catch (e) { /* a missing file is left out */ } }
     var s = JSON.stringify({ app: 'qareer', v: 1, data: d, files: files }), u = new TextEncoder().encode(s), b = ''; for (var k = 0; k < u.length; k += 8192) b += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
@@ -686,15 +687,28 @@
     openSheet('<h2>' + h(t('wipe_q')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(t('wipe_sub')) + '</p>' + btn(t('wipe'), async function () { var l = D().lang; await Store.reset(); await NB.call('wipe'); D().lang = l; closeSheet(); toast(t('wiped')); home('jobs'); refresh(false); }) + btn(t('cancel'), closeSheet, 'second'));
   }
 
+  // ---------- new versions ----------
+  // The app is not in a store that updates it, so it looks once a day whether a newer version is out. The person decides.
+  function newer(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d > 0; } return false; }
+  function update() { var u = D().update; return version && u && newer(u.v, version) ? u.v : ''; }
+  async function look(now) {
+    var u = D().update || {}; if (!now && Date.now() - (u.at || 0) < 86400000) return true;
+    try {
+      var r = await NB.call('newest'), v = r.status === 200 && (String(JSON.parse(r.body).tag_name).match(/^v?(\d+\.\d+\.\d+)$/) || [])[1]; if (!v) return false;
+      D().update = { at: Date.now(), v: v }; Store.save(); if (update() && is('jobs')) draw(true); return true;
+    } catch (e) { return false; } // no internet: next time
+  }
+  function getNew() { return NB.call('openUrl', { url: REPO + '/releases/latest/download/' + (arm64 ? 'Qareer-arm64.apk' : 'Qareer.apk') }); }
+
   // ---------- start ----------
   (async function () {
     ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
     await Store.load();
     home('jobs');
-    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || '';
+    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || ''; arm64 = !!r.arm64;
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail);
-    refresh(false).catch(fail);
+    refresh(false).catch(fail); look();
   })().catch(fail);
 })();

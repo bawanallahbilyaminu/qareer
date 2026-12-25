@@ -44,6 +44,11 @@ final class Net {
         return send(u, null, null, 30_000);
     }
 
+    /** What the newest released version is. Says nothing about the person or the phone. */
+    static JSONObject newest() throws Exception {
+        return send(new URL("https://api.github.com/repos/bawanallahbilyaminu/qareer/releases/latest"), null, null, 30_000);
+    }
+
     static JSONObject models(String who, String key) throws Exception {
         if ("anthropic".equals(who)) return send(new URL(CLAUDE + "/models?limit=1000"), null, key, 30_000, "x-api-key");
         if (!"google".equals(who)) {
@@ -75,7 +80,7 @@ final class Net {
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("Accept", "application/json, text/html, application/rss+xml");
             // Says honestly what is asking. The plain Java name is refused by some job sites.
-            if (key == null) c.setRequestProperty("User-Agent", "Qareer/0.5 (Android app; reads public job lists for its own user)");
+            if (key == null) c.setRequestProperty("User-Agent", "Qareer (Android app; reads public job lists for its own user)");
             else {
                 c.setRequestProperty(header, BEARER.equals(header) ? "Bearer " + key : key);
                 c.setRequestProperty("User-Agent", "Qareer");

@@ -11,6 +11,10 @@ Qareer uses your own AI key: a free one (Google Gemini, Groq, Mistral or OpenRou
 
 Made by Halal Numeriq Limited. See the [guide](docs/guide.md), [privacy](docs/privacy.md), [what is new](CHANGELOG.md) and [how to help](CONTRIBUTING.md).
 
+## Get it
+
+Download [Qareer.apk](https://github.com/bawanallahbilyaminu/qareer/releases/latest/download/Qareer.apk) (all phones, Android 7 or newer) or the smaller [Qareer-arm64.apk](https://github.com/bawanallahbilyaminu/qareer/releases/latest/download/Qareer-arm64.apk) (most phones from recent years). Open the file on your phone and allow your browser to install it.
+
 ## The browser inside
 
 Job forms open in [GeckoView](https://mozilla.github.io/geckoview/), Mozilla's Firefox engine, on Android 8 or newer. Older and low-memory phones use the phone's own web view. This makes the APK about 170 MB.

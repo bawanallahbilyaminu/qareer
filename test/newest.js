@@ -1,0 +1,10 @@
+// Tells the person about a newer version, once a day, without ever getting in the way.
+const { start, check, ME } = require('./harness');
+(async () => {
+  const store = o => Object.assign({ v: 1, lang: 'en', me: ME, apps: [], links: [], answers: {}, practiceDone: true, goalAsked: true, jobs: { at: Date.now(), list: [], src: {} } }, o), rel = v => ({ status: 200, body: JSON.stringify({ tag_name: v, html_url: 'https://evil.example.com' }) });
+  let n = 0, S = await start({ store: store(), version: '1.0.0', arm64: true, newest: () => { n++; return rel('v1.10.0'); } }); await S.until(async () => /Version 1\.10\.0 is ready/.test(await S.text()), 'card'); check('a newer version is shown', true);
+  await S.tap('Version 1.10.0 is ready'); check('newer phones get the small file, only from our own page', JSON.stringify(S.opened).includes('https://github.com/bawanallahbilyaminu/qareer/releases/latest/download/Qareer-arm64.apk') && !/evil/.test(JSON.stringify(S.opened)), S.opened);
+  await S.ui.evaluate(() => Store.flush()); await S.ui.reload(); await S.sleep(900); check('asked only once a day', n === 1, n); await S.stop();
+  S = await start({ store: store(), version: '1.10.0', newest: () => rel('v1.9.3') }); await S.sleep(900); check('an older one is not offered', !/is ready/.test(await S.text())); await S.tap('My details'); await S.tap('About Qareer'); await S.tap('Look for a new version'); await S.until(async () => /You have the newest version/.test(await S.ui.evaluate(() => document.body.innerText)), 'newest'); check('says when it is up to date', true); await S.stop();
+  S = await start({ store: store(), version: '1.0.0', newest: () => { throw new Error('offline'); } }); await S.sleep(900); await S.tap('My details'); await S.tap('About Qareer'); await S.tap('Look for a new version'); await S.until(async () => /Could not look right now/.test(await S.ui.evaluate(() => document.body.innerText)), 'offline'); check('no internet is said plainly', !S.errors.length, S.errors); await S.stop();
+})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

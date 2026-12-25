@@ -512,9 +512,11 @@ public class MainActivity extends Activity {
                 uiReady = true;
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
                         .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this))
-                        .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName));
+                        .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                        .put("arm64", java.util.Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")));
                 pendingShare = null;
                 return;
+            case "newest": reply(id, true, Net.newest()); return;
             case "jobsHttp": reply(id, true, Net.jobs(a.getString("url"))); return;
             case "keySave": box.save(who(a), a.getString("key")); reply(id, true, "true"); return;
             case "keyClear": box.clear(who(a)); reply(id, true, "true"); return;

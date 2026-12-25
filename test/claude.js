@@ -35,7 +35,7 @@ const fake = s => s.type === 'array' ? [fake(s.items)] : s.type === 'object' ? O
   await S.tap('My details'); await S.tap('Your AI'); await S.tap('Claude'); check('the screen shows what was used', /Used on this phone: about \$\d\.\d\d/.test(await S.text()), await S.text()); await S.shot('92-claude-on', true);
   await S.tap('Remove the key'); await S.until(() => !S.keys.anthropic, 'removed'); check('the key can be removed', await S.ui.evaluate(() => AI.linked().join()) === 'google');
   check('nothing personal is sent, and no key is in the saved data', !/Amina|Sani|0803|Zoo Road/.test(S.ai.map(a => a.body).join()) && !/sk-ant/.test(JSON.stringify(S.store)));
-  await S.ui.evaluate(() => Store.flush()); await S.ui.reload(); await S.sleep(900); await S.tap('My details'); await S.tap('About Qareer'); t = await S.text(); check('About: version, maker, licence', /Version 0\.7\.0/.test(t) && /Made by Halal Numeriq Limited/.test(t) && /GPL 3\.0/.test(t), t); await S.shot('93-about', true);
+  await S.ui.evaluate(() => Store.flush()); await S.ui.reload(); await S.sleep(900); await S.tap('My details'); await S.tap('About Qareer'); t = await S.text(); check('About: version, maker, licence', /Version 1\.0\.0/.test(t) && /Made by Halal Numeriq Limited/.test(t) && /GPL 3\.0/.test(t), t); await S.shot('93-about', true);
   await S.tap('Source code'); check('About opens the code', S.opened.some(u => /github\.com\/bawanallahbilyaminu\/qareer$/.test(u.url || u)), S.opened);
   console.log('request sizes in characters: ' + sent); check('no errors', !S.errors.length, S.errors); await S.stop();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

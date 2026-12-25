@@ -1,5 +1,9 @@
 # What is new
 
+## 1.0.0
+- First public release.
+- Qareer tells you when a newer version is out.
+
 ## 0.7.0
 - Connect your own paid Claude key for better writing, choose the model, and see about how much was used. The free AI services stay.
 - About Qareer: version, guide, privacy, source code and how to help.
