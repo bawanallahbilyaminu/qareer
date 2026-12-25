@@ -8,7 +8,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.database.Cursor;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -26,8 +25,6 @@ import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -55,8 +52,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Two web views. "ui" shows our own screens from the app's files and may call the phone through Bridge.
- * "job" shows employers' pages. It has no bridge: the ui reads and fills it only through jobEval, and
+ * Two browsers. "ui" shows our own screens from the app's files and may call the phone through Bridge.
+ * "job" (see JobPage) shows employers' pages. It has no bridge: the ui reads and fills it only through jobEval, and
  * nothing here or in fill.js ever presses an employer's submit button.
  */
 public class MainActivity extends Activity {
@@ -66,7 +63,8 @@ public class MainActivity extends Activity {
 
     private final ExecutorService work = Executors.newCachedThreadPool();
     private KeyStoreBox box;
-    private WebView ui, job;
+    private WebView ui;
+    private JobPage job;
     private LinearLayout panel;
     private TextView host, barTitle, barSub, barButton, helpButton;
     private View bottomInset;
@@ -76,8 +74,9 @@ public class MainActivity extends Activity {
     private String pendingShare;
     private int pickCall = -1, saveCall = -1;
     private String saveName;
-    private ValueCallback<Uri[]> pageChooser;
+    private JobPage.Got<Uri[]> pageChooser;
     private JSONArray pageFiles = new JSONArray();
+    private JSONObject pageWords = new JSONObject();
     private String otherFileLabel = "Choose another file";
 
     // ---------- screen ----------
@@ -211,7 +210,7 @@ public class MainActivity extends Activity {
 
     // ---------- our own screens ----------
 
-    private void common(WebSettings s) {
+    static void common(WebSettings s) {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
@@ -277,58 +276,32 @@ public class MainActivity extends Activity {
 
     // ---------- employers' pages ----------
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private void makeJobView() {
-        job = new WebView(this);
-        WebSettings s = job.getSettings();
-        common(s);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
-        s.setBuiltInZoomControls(true);
-        s.setDisplayZoomControls(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        // Many employers' forms sit in a frame from another site and need its cookies.
-        CookieManager.getInstance().setAcceptThirdPartyCookies(job, true);
-        job.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                if (PRACTICE_HOST.equals(u.getHost())) return asset("practice", u.getPath());
-                if (UI_HOST.equals(u.getHost())) return blocked();
-                return null;
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !isWeb(r.getUrl()) && leaveApp(r.getUrl(), r.hasGesture());
-            }
-            @Override public void onPageStarted(WebView v, String url, Bitmap icon) {
-                showHost(url);
-                event("jobStarted", obj("url", url));
-            }
-            @Override public void onPageFinished(WebView v, String url) {
-                showHost(url);
-                event("jobLoaded", obj("url", url));
-            }
-            @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
-                if (r.isForMainFrame()) event("jobFailed", obj("url", r.getUrl().toString()));
-            }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                closeJob();
-                return true;
-            }
-        });
-        job.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                if (pageChooser != null) pageChooser.onReceiveValue(null);
-                pageChooser = cb;
-                offerFiles();
-                return true;
-            }
-        });
-        job.setDownloadListener((url, agent, disposition, mime, size) -> openOutside(url));
-        ((ViewGroup) panel.getTag()).addView(job, new FrameLayout.LayoutParams(-1, -1));
+    /** The browser inside the app where the phone can carry it, or else the phone's own. */
+    private void makeJobView(String url) {
+        boolean ours = GeckoPage.fits(this) && !PRACTICE_HOST.equals(Uri.parse(url).getHost());
+        Owner owner = new Owner();
+        job = ours ? new GeckoPage(this, owner) : new WebPage(this, owner, u ->
+                PRACTICE_HOST.equals(u.getHost()) ? asset("practice", u.getPath()) : UI_HOST.equals(u.getHost()) ? blocked() : null);
+        ((ViewGroup) panel.getTag()).addView(job.view(), new FrameLayout.LayoutParams(-1, -1));
     }
 
-    private static boolean isWeb(Uri u) { return "https".equals(u.getScheme()) || "http".equals(u.getScheme()); }
+    private final class Owner implements JobPage.Owner {
+        @Override public void started(String url) { showHost(url); event("jobStarted", obj("url", url)); }
+        @Override public void loaded(String url) { showHost(url); event("jobLoaded", obj("url", url)); }
+        @Override public void failed(String url) { event("jobFailed", obj("url", url)); }
+        @Override public void moved(String url) { showHost(url); }
+        @Override public void wantsFile(JobPage.Got<Uri[]> got) {
+            answerPage(null);
+            pageChooser = got;
+            offerFiles();
+        }
+        @Override public void leave(Uri link, boolean tapped) { leaveApp(link, tapped); }
+        @Override public void download(String url) { openOutside(url); }
+        @Override public void died() { closeJob(); }
+        @Override public String word(String name) { return pageWords.optString(name); }
+    }
+
+    static boolean isWeb(Uri u) { return "https".equals(u.getScheme()) || "http".equals(u.getScheme()); }
 
     private void showHost(String url) {
         Uri u = Uri.parse(String.valueOf(url));
@@ -336,8 +309,8 @@ public class MainActivity extends Activity {
         host.setText("http".equals(u.getScheme()) ? "\u26A0 " + h : h);
     }
 
-    /** Links that are not web pages. Always returns true: the job view must not try to load them. */
-    private boolean leaveApp(Uri u, boolean tapped) {
+    /** Links that are not web pages. */
+    private void leaveApp(Uri u, boolean tapped) {
         String s = String.valueOf(u.getScheme());
         if ("mailto".equals(s)) {
             event("mailto", obj("url", u.toString()));
@@ -346,12 +319,11 @@ public class MainActivity extends Activity {
         } else if (tapped && s.equals("intent")) {
             try {
                 String web = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url");
-                if (web != null && isWeb(Uri.parse(web))) job.loadUrl(web);
+                if (web != null && isWeb(Uri.parse(web))) job.load(web);
             } catch (Exception ignored) {
                 // A broken link does nothing.
             }
         }
-        return true;
     }
 
     private boolean openOutside(String url) {
@@ -365,7 +337,7 @@ public class MainActivity extends Activity {
 
     private void closeJob() {
         if (panel.getVisibility() != View.VISIBLE) return;
-        String url = job == null ? "" : String.valueOf(job.getUrl());
+        String url = job == null ? "" : job.url();
         panel.setVisibility(View.GONE);
         event("jobClosed", obj("url", url));
         // Kept for a moment so the ui can read what the person typed (jobEval), then jobClose destroys it.
@@ -381,7 +353,7 @@ public class MainActivity extends Activity {
 
     private void goBack() {
         if (panel.getVisibility() == View.VISIBLE) {
-            if (job != null && job.canGoBack()) job.goBack(); else closeJob();
+            if (job == null || !job.back()) closeJob();
         } else if (uiReady) {
             ui.evaluateJavascript("NB.back()", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
         } else {
@@ -411,8 +383,9 @@ public class MainActivity extends Activity {
     }
 
     private void answerPage(Uri[] files) {
-        if (pageChooser != null) pageChooser.onReceiveValue(files);
+        JobPage.Got<Uri[]> c = pageChooser;
         pageChooser = null;
+        if (c != null) c.got(files);
     }
 
     private boolean pick(int code, String[] types) {
@@ -482,6 +455,9 @@ public class MainActivity extends Activity {
         i.setAction(Intent.ACTION_MAIN);
     }
 
+    @Override protected void onStart() { super.onStart(); if (job != null) job.awake(true); }
+    @Override protected void onStop() { super.onStop(); if (job != null) job.awake(false); }
+
     @Override protected void onDestroy() {
         destroyJob();
         if (ui != null) { root.removeAllViews(); ui.destroy(); ui = null; }
@@ -508,7 +484,7 @@ public class MainActivity extends Activity {
             case "ready":
                 uiReady = true;
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
-                        .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT));
+                        .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this)));
                 pendingShare = null;
                 return;
             case "jobsHttp": reply(id, true, Net.jobs(a.getString("url"))); return;
@@ -538,6 +514,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     CookieManager.getInstance().removeAllCookies(null);
                     WebStorage.getInstance().deleteAllData();
+                    GeckoPage.wipe(this);
                     reply(id, true, "true");
                 });
                 return;
@@ -599,23 +576,24 @@ public class MainActivity extends Activity {
                 if (!isWeb(Uri.parse(url))) throw new IOException("not a web page");
                 pageFiles = a.optJSONArray("files") == null ? new JSONArray() : a.getJSONArray("files");
                 otherFileLabel = a.optString("otherFile", otherFileLabel);
+                pageWords = a.optJSONObject("words") == null ? new JSONObject() : a.getJSONObject("words");
                 destroyJob();
-                makeJobView();
+                makeJobView(url);
                 bar(a);
                 showHost(url);
                 panel.setVisibility(View.VISIBLE);
-                job.loadUrl(url);
+                job.load(url);
                 reply(id, true, "true");
                 return;
             }
             case "jobGo":
-                if (job != null && isWeb(Uri.parse(a.getString("url")))) job.loadUrl(a.getString("url"));
+                if (job != null && isWeb(Uri.parse(a.getString("url")))) job.load(a.getString("url"));
                 reply(id, true, "true");
                 return;
             case "jobBar": bar(a); reply(id, true, "true"); return;
             case "jobEval":
                 if (job == null) { reply(id, false, "closed"); return; }
-                job.evaluateJavascript(a.getString("code"), v -> reply(id, true, v));
+                job.eval(a.getString("code"), v -> reply(id, true, v));
                 return;
             case "jobPeek": // Puts the employer's page behind our own screen for a moment, or back in front. The page keeps its answers.
                 if (job != null) {

@@ -1,18 +1,25 @@
 plugins { id 'com.android.application' }
 
-repositories { google(); mavenCentral() }
+repositories {
+    google()
+    mavenCentral()
+    maven {
+        url = 'https://maven.mozilla.org/maven2/'
+        content { includeGroup 'org.mozilla.geckoview' }
+    }
+}
 
 android {
     namespace 'dev.bgod.qareer'
-    compileSdk { version = release(37) }
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion '37.0.0'
 
     defaultConfig {
         applicationId 'dev.bgod.qareer'
         minSdk 24
         targetSdk 36
-        versionCode 7
-        versionName '0.5.0'
+        versionCode 8
+        versionName '0.6.0-trial'
     }
     // The signing key is never in this repository. Put your own in signing.properties
     // (storeFile, storePassword, keyAlias, keyPassword); without it the standard debug key is used.
@@ -30,10 +37,14 @@ android {
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.findByName('own') ?: signingConfigs.debug }
+        debug {
+            signingConfig signingConfigs.findByName('own') ?: signingConfigs.debug
+            ndk { abiFilters 'x86_64' } // the test phones on this computer
+        }
         release {
             signingConfig signingConfigs.findByName('own') ?: signingConfigs.debug
             minifyEnabled false
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         }
     }
     compileOptions {
@@ -42,4 +53,11 @@ android {
     }
     // The bridge test page runs only on a computer.
     androidResources { ignoreAssetsPattern '!.git:!*.map' }
+    // Compressed in the APK: a much smaller download, unpacked when it is installed.
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
+
+dependencies {
+    // The browser inside the app: Mozilla's engine, MPL 2.0 (see assets/www/vendor/geckoview-LICENSE.txt).
+    implementation 'org.mozilla.geckoview:geckoview:162.0.20261218144139'
 }

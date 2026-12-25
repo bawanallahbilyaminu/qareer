@@ -5,3 +5,5 @@ fflate.js: fflate. Licences are beside this file.
 
 Ideas and some wording for job scoring, writing rules and form answers are adapted from ai-job-search
 (https://github.com/ai-job-search-dev/ai-job-search), MIT licence: ai-job-search-LICENSE.txt
+
+The browser that shows employers' pages: GeckoView by Mozilla, MPL 2.0: geckoview-LICENSE.txt

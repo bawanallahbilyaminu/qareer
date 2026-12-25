@@ -377,7 +377,7 @@
     else if (f.kind === 'select') {
       if (a.pick[0] === undefined || !f.el.options[a.pick[0]]) return false;
       setValue(f.el, f.el.options[a.pick[0]].value);
-      var jq = win(f.el).jQuery; if (jq && /chosen|chzn/.test((f.el.nextElementSibling || {}).className || '')) jq(f.el).trigger('chosen:updated');
+      var W = win(f.el), jq = (W.wrappedJSObject || W).jQuery; if (jq && /chosen|chzn/.test((f.el.nextElementSibling || {}).className || '')) jq(f.el).trigger('chosen:updated');
       if (f.el.selectedIndex !== a.pick[0]) { f.el.selectedIndex = a.pick[0]; fire(f.el, 'change'); }
     } else if (f.kind === 'multi') { a.pick.forEach(function (n) { f.el.options[n].selected = true; }); fire(f.el, 'input'); fire(f.el, 'change'); }
     else if (f.kind === 'one' || f.kind === 'many') {

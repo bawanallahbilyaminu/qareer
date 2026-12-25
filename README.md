@@ -9,9 +9,13 @@ A free Android app that helps people in Nigeria find jobs and apply from their p
 
 Qareer uses your own free AI key (Google Gemini, Groq, Mistral or OpenRouter). There is no Qareer server. Your details stay on your phone, and your name, phone number, email and address are never sent to the AI.
 
+## The browser inside
+
+Job forms open in [GeckoView](https://mozilla.github.io/geckoview/), Mozilla's Firefox engine, on Android 8 or newer. Older and low-memory phones use the phone's own web view. This makes the APK about 170 MB.
+
 ## Build
 
-You need JDK 21 and the Android SDK (platform 37, build tools 37.0.0). Set `sdk.dir` in `local.properties`, then:
+You need JDK 21 and the Android SDK (platform 37.2, build tools 37.0.0). Set `sdk.dir` in `local.properties`, then:
 
 ```
 ./gradlew assembleRelease

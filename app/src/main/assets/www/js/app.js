@@ -1,6 +1,6 @@
 // Our screens. Text from job websites is always escaped with h() before it is shown.
 (function () {
-  var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '';
+  var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '', ownBrowser = false;
   var D = function () { return Store.d; };
 
   function h(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -253,7 +253,8 @@
         var off = (d.off || {})[k], m2 = (d.jobs.src || {})[k] || {};
         return '<button class="row2' + (off ? '' : ' on') + '" role="switch" aria-checked="' + !off + '"' + on(function () { d.off = d.off || {}; d.off[k] = !off; Store.save(); draw(true); refresh(false); }) + '><div><div class="strong">' + h(Jobs.SOURCES[k].name) + '</div><div class="v">' + h(off ? '' : m2.err ? t('site_err') : m2.n ? t('found_n', m2.n) : '') + '</div></div><span class="sw"><i></i></span></button>';
       }).join('');
-      o += '<div style="margin-top:22px">' + '<button class="row2"' + on(backup) + '><div><div class="strong">' + h(t('backup')) + '</div><div class="v">' + h(t('backup_sub')) + '</div></div></button><button class="row2"' + on(restore) + '><div class="strong">' + h(t('restore')) + '</div></button><button class="row2"' + on(wipe) + '><div class="strong" style="color:#A3201D">' + h(t('wipe')) + '</div></button></div>';
+      o += '<div style="margin-top:22px">' + '<button class="row2"' + on(backup) + '><div><div class="strong">' + h(t('backup')) + '</div><div class="v">' + h(t('backup_sub')) + '</div></div></button><button class="row2"' + on(restore) + '><div class="strong">' + h(t('restore')) + '</div></button><button class="row2"' + on(wipe) + '><div class="strong" style="color:#A3201D">' + h(t('wipe')) + '</div></button></div>'
+        + (ownBrowser ? '<button class="row2"' + on(function () { return NB.call('openUrl', { url: 'https://github.com/mozilla-firefox/firefox' }); }) + '><div class="v">' + h(t('engine')) + '</div></button>' : '');
       return o + '</div>' + nav('me') + '</div>';
     },
     help: function (a, s) {
@@ -580,7 +581,8 @@
   // ---------- sending ----------
   async function visit(app, url, auto, plainOnly) {
     if (Jobs.stale(app.job)) { try { await Jobs.open(app.job); if (app.job.apply.type === 'form') { url = app.job.apply.url; auto = true; } } catch (e) { console.warn('stale: ' + e.message); } }
-    if (/^https?:\/\/(www\.)?jobicy\.com\//.test(url)) { go('outside', { id: app.id, url: url }); return; } // its Apply button lets only normal browsers through
+    // Its Apply button checks for a person, and that check fails in the phone's own web view. The browser inside the app gets a try first.
+    if (!ownBrowser && /^https?:\/\/(www\.)?jobicy\.com\//.test(url)) { go('outside', { id: app.id, url: url }); return; }
     if (!AI.ready() && !app.job.sample && !plainOnly) {
       openSheet('<h2>' + h(t('fill_noai')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(t('fill_noai_sub')) + '</p>' + btn(t('ai_title'), function () { closeSheet(); go('ai', {}); }) + btn(t('fill_plain'), function () { closeSheet(); return visit(app, url, auto, true); }, 'second'));
       return;
@@ -669,7 +671,7 @@
     ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
     await Store.load();
     home('jobs');
-    var r = await NB.call('ready');
+    var r = await NB.call('ready'); ownBrowser = !!r.browser;
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail);

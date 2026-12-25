@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The browser engine needs Android 8. GeckoPage.fits keeps older phones on their own web view. -->
+    <uses-sdk tools:overrideLibrary="org.mozilla.geckoview" />
 
     <!-- Some employers in Nigeria still use plain http pages, so the job page may load them.
          The app's own requests (job lists, AI) are https only; see Net.java. -->

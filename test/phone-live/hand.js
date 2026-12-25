@@ -2,7 +2,10 @@
 const { execFileSync } = require('child_process'), fs = require('fs'), PKG = 'dev.bgod.qareer', ADB = process.env.ADB || 'adb';
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 5e7 }).trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 async function page(isJob) {
-  const all = await (await fetch('http://127.0.0.1:9333/json')).json(), t = all.find(x => x.url && x.type === 'page' && x.url.includes('app.qareer.invalid') !== isJob && x.url !== 'about:blank'); if (!t) throw new Error('no page: ' + all.map(x => x.url));
+  const all = await (await fetch('http://127.0.0.1:9333/json')).json(), t = all.find(x => x.url && x.type === 'page' && x.url.includes('app.qareer.invalid') !== isJob && x.url !== 'about:blank');
+  // Pages in the browser inside the app are not listed here: reach them the way the app does.
+  if (!t && isJob) { const ui = await page(false); return code => ui("NB.call('jobEval',{code:" + JSON.stringify(code) + "})"); }
+  if (!t) throw new Error('no page: ' + all.map(x => x.url));
   const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, n) => { w.onopen = r; w.onerror = n; }); let id = 0; const wait = {}; w.onmessage = m => { const d = JSON.parse(m.data); if (wait[d.id]) wait[d.id](d); };
   return code => new Promise((ok, no) => { const n = ++id; wait[n] = d => d.result && !d.result.exceptionDetails ? ok(d.result.result.value) : no(new Error(JSON.stringify(d.error || d.result.exceptionDetails).slice(0, 500))); w.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true } })); });
 }

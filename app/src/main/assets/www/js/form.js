@@ -229,7 +229,7 @@
         if (!o.app.useOwn && d.cv) files.push({ name: d.cv.file, label: t('f_own') });
       }
       v.done = new Promise(function (r) { v.end = r; });
-      await NB.call('jobOpen', { url: o.url, title: t('b_loading'), sub: t('b_wait'), files: files, otherFile: t('f_other') });
+      await NB.call('jobOpen', { url: o.url, title: t('b_loading'), sub: t('b_wait'), files: files, otherFile: t('f_other'), words: { popup: t('b_popup'), again: t('b_again') } });
       watch(v);
       return v.done; // { learned, count, page, grabbed, mail }
     }

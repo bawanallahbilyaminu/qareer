@@ -13,6 +13,8 @@ function strict(body, old) {
 exports.start = async function (opt) {
   opt = opt || {};
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'].concat(opt.live ? ['--proxy-server=' + process.env.HTTPS_PROXY] : []) });
+  // FIREFOX=<path>: employers' pages open in Firefox, the engine inside the app, and our code runs beside the page as in GeckoPage.java.
+  const fox = process.env.FIREFOX ? await puppeteer.launch({ browser: 'firefox', executablePath: process.env.FIREFOX, headless: true, userDataDir: fs.mkdtempSync('/tmp/fox-') }) : null, jobs = fox || browser;
   const S = { blocked: [], store: null, keys: opt.keys || {}, chat: opt.chat, chatModels: opt.chatModels || (() => ({ status: 200, body: '{"data":[]}' })), files: {}, bar: null, mail: null, calls: [], ai: [], errors: [], opened: [], jobs: opt.jobs || (() => { throw new Error('offline'); }), aiReply: opt.aiReply, pick: null, chooser: [] };
   const serve = async (page) => {
     await page.setRequestInterception(true);
@@ -33,15 +35,15 @@ exports.start = async function (opt) {
   let job = null; S.jobPage = () => job;
   const ev = (n, d) => ui.evaluate((n, d) => NB.event(n, d), n, d || {}).catch(() => {}); S.event = ev;
   const M = {
-    ready: () => ({ shared: opt.shared || null, hasKey: !!S.key, keys: Object.keys(S.keys).concat(S.key ? ['google'] : []), android: 30 }), storeGet: () => S.store, storeSet: a => { S.store = JSON.parse(a.data); return true; },
+    ready: () => ({ shared: opt.shared || null, hasKey: !!S.key, keys: Object.keys(S.keys).concat(S.key ? ['google'] : []), android: 30, browser: opt.browser === undefined ? !!fox : opt.browser }), storeGet: () => S.store, storeSet: a => { S.store = JSON.parse(a.data); return true; },
     jobsHttp: async a => ({ status: 200, body: await S.jobs(a.url) }), keySave: a => { if (a.provider && a.provider !== 'google') S.keys[a.provider] = a.key; else S.key = a.key; return true; }, keyClear: a => { if (a.provider && a.provider !== 'google') delete S.keys[a.provider]; else S.key = null; return true; },
     aiModels: a => opt.real ? opt.real.models() : a.provider && a.provider !== 'google' ? S.chatModels(a) : S.key === 'BADKEY-BADKEY-BADKEY-BADKEY' ? { status: 400, body: '{"error":{"message":"API key not valid"}}' } : { status: 200, body: JSON.stringify({ models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-embedding-001'].map(n => ({ name: 'models/' + n, supportedGenerationMethods: [/embed/.test(n) ? 'embedContent' : 'generateContent'] })) }) },
     ai: a => { S.ai.push(a); if (opt.real) return opt.real.ask(a); if (a.provider && a.provider !== 'google') return S.chat(a, S); const no = strict(a.body, opt.oldGoogle); return no ? { status: 400, body: JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: no } }) } : S.aiReply(a, S); }, fileSave: a => { S.files[a.name] = Buffer.from(a.data, 'base64'); return true; }, fileRead: a => { if (!S.files[a.name]) throw new Error('no file ' + a.name); return S.files[a.name].toString('base64'); },
     fileDelete: a => delete S.files[a.name], wipe: () => { S.files = {}; S.store = null; S.key = null; return true; }, pickFile: () => S.pick, fileExport: a => { S.exported = [a.name, S.files[a.name]]; return true; },
     email: a => { S.mail = a; return true; }, openUrl: a => { S.opened.push(a.url); return true; }, copy: a => { S.clip = a.text; return true; },
-    jobOpen: async a => { S.bar = a; S.jobFiles = a.files; if (job) await job.close(); job = await browser.newPage(); await job.setViewport({ width: 390, height: 700, isMobile: true, hasTouch: true }); await serve(job); job.on('pageerror', e => S.errors.push('JOBPAGE ' + e.message)); job.on('load', () => ev('jobLoaded', { url: job.url() })); setTimeout(() => job.goto(a.url).catch(() => ev('jobFailed', { url: a.url })), 5); return true; },
+    jobOpen: async a => { S.bar = a; S.jobFiles = a.files; if (job) await job.close(); job = await jobs.newPage(); await job.setViewport(fox ? { width: 390, height: 700 } : { width: 390, height: 700, isMobile: true, hasTouch: true }); await serve(job); job.on('pageerror', e => S.errors.push('JOBPAGE ' + e.message)); job.on('load', () => ev('jobLoaded', { url: job.url() })); setTimeout(() => job.goto(a.url).catch(() => ev('jobFailed', { url: a.url })), 5); return true; },
     jobGo: a => { ev('jobStarted'); job.goto(a.url).catch(() => {}); return true; }, jobBar: a => { S.bar = a; S.calls.push('bar ' + [a.title, a.sub, a.button].join(' / ')); return true; },
-    jobEval: async a => { if (!job) throw new Error('closed'); return job.evaluate(a.code); }, jobPeek: a => { S.peek = !a.show; return !!job; }, jobHide: () => { ev('jobClosed', { url: job ? job.url() : '' }); return true; }, jobClose: async () => { const j = job; job = null; if (j) await j.close(); return true; }
+    jobEval: async a => { if (!job) throw new Error('closed'); return fox ? job.mainFrame().isolatedRealm().evaluate(a.code) : job.evaluate(a.code); }, jobPeek: a => { S.peek = !a.show; return !!job; }, jobHide: () => { ev('jobClosed', { url: job ? job.url() : '' }); return true; }, jobClose: async () => { const j = job; job = null; if (j) await j.close(); return true; }
   };
   await ui.exposeFunction('__native', async (id, m, json) => {
     let ok = true, v; try { v = await M[m](JSON.parse(json)); } catch (e) { ok = false; v = e.message; }
@@ -58,7 +60,7 @@ exports.start = async function (opt) {
   S.set = async (id, v) => { await ui.evaluate((id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, id, v); };
   S.text = () => ui.evaluate(() => document.body.innerText);
   S.shot = async (n, full) => { if (opt.shots) { await sleep(150); await ui.screenshot({ path: path.join(opt.shots, n + '.png'), fullPage: !!full }); } };
-  S.ui = ui; S.browser = browser; S.sleep = sleep; S.stop = () => browser.close();
+  S.ui = ui; S.browser = browser; S.sleep = sleep; S.stop = async () => { if (fox) await fox.close(); await browser.close(); };
   return S;
 };
 let bad = 0; exports.check = (name, ok, info) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok || info === undefined ? '' : '  -> ' + JSON.stringify(info))); if (!ok) { bad++; process.exitCode = 1; } };
