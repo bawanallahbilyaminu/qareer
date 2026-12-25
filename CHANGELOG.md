@@ -1,5 +1,8 @@
 # What is new
 
+## Next version
+- The "could not reach the job websites" message now changes language too.
+
 ## 1.0.0
 - First public release.
 - Qareer tells you when a newer version is out.

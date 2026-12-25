@@ -142,7 +142,7 @@
   function listHtml() {
     var l = visible(), out = '';
     if (loading && !l.length) out += '<p class="grey" role="status" style="padding:6px 4px 14px">' + h(t('loading_jobs')) + '</p>';
-    if (loadErr && !loading) out += '<div class="warn" role="status">' + h(loadErr) + '</div>';
+    if (loadErr && !loading) out += '<div class="warn" role="status">' + h(t(loadErr)) + '</div>';
     var g = hasMe() ? l.filter(function (j) { return j._good; }).length : 0, was = '';
     out += l.slice(0, limit).map(function (j) { // two headings, so it is clear where the best ones end
       var now = !g || j.sample && was === '' ? '' : j._good ? 'best_you' : 'other_jobs', o = now && now !== was ? '<h2 class="part">' + h(t(now)) + '</h2>' : '';
@@ -158,7 +158,7 @@
   async function refresh(force) {
     loading = true; loadErr = ''; if (is('jobs')) list();
     var r; try { r = await Jobs.refresh(force, function () { if (is('jobs')) list(); }); } finally { loading = false; }
-    if (r.asked && r.failed === r.asked) loadErr = t('no_net'); else if (r.failed) loadErr = t('some_failed');
+    if (r.asked && r.failed === r.asked) loadErr = 'no_net'; else if (r.failed) loadErr = 'some_failed';
     if (force && !r.asked) toast(t('refresh_soon'));
     if (is('jobs')) list();
     think().catch(function (e) { console.warn('ranking skipped: ' + (e.code || e.message)); });
