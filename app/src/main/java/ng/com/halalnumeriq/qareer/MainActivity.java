@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         // Lets test/phone.js drive the debug build. Never on in the build people install.
-        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        if (testBuild()) WebView.setWebContentsDebuggingEnabled(true);
         box = new KeyStoreBox(this);
         root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.indigo));
@@ -113,6 +113,8 @@ public class MainActivity extends Activity {
         takeShare(getIntent());
         ui.loadUrl("https://" + UI_HOST + "/index.html");
     }
+
+    private boolean testBuild() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
 
     private void keepClearOfSystemBars(final View column) {
         // On Android 14 and older the system already lays us out between the bars.
@@ -512,11 +514,15 @@ public class MainActivity extends Activity {
                 uiReady = true;
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
                         .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this))
-                        .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                        .put("version", version())
                         .put("arm64", java.util.Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")));
                 pendingShare = null;
                 return;
             case "newest": reply(id, true, Net.newest()); return;
+            case "opened": // Test builds are not users.
+                reply(id, true, testBuild() ? new JSONObject().put("status", 0)
+                        : Net.opened(a.getString("id"), version(), a.getBoolean("first"), a.getBoolean("week"), a.getBoolean("month")));
+                return;
             case "jobsHttp": reply(id, true, Net.jobs(a.getString("url"))); return;
             case "keySave": box.save(who(a), a.getString("key")); reply(id, true, "true"); return;
             case "keyClear": box.clear(who(a)); reply(id, true, "true"); return;
@@ -554,6 +560,8 @@ public class MainActivity extends Activity {
             });
         }
     }
+
+    private String version() throws Exception { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
 
     /** Which AI service a call is about. */
     private static String who(JSONObject a) throws IOException {

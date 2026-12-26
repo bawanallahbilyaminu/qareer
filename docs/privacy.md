@@ -1,12 +1,13 @@
 # Your privacy in Qareer
 
-There is no Qareer server. Your details, CV, letters and saved answers stay on your phone.
+There is no Qareer account, and we never receive your details. Your details, CV, letters and saved answers stay on your phone.
 
 ## What leaves your phone
 
 - **To the AI service you connect:** the text of your CV, your school and work history, your skills, the job advert and the form questions. The app first takes out the names of your referees, your name, phone number, email, address, date of birth and NIN. The request goes straight from your phone to that service, with your own key.
 - **To job websites:** requests for public job lists, like any browser.
 - **To GitHub, once a day:** a question whether a newer version of Qareer is out. It holds nothing about you.
+- **To us, once a day, from version 1.2.0:** that the app was opened, so that we know how many phones use it. See [Counting phones](#counting-phones).
 - **To an employer:** only what is on the form or email that you send yourself. Some forms save or upload as you fill them, before you press Submit.
 
 ## AI keys
@@ -19,9 +20,23 @@ Each AI service has its own rules. Google and Mistral may use what free users se
 
 **My details** has a button that deletes everything Qareer keeps on your phone.
 
+## Counting phones
+
+From version 1.2.0, Qareer counts how many phones use it. The app tells you first, and sends nothing before that notice was shown. After that, on a day when you open it, it sends one message to our server at bgod.dev with exactly this:
+
+- the version of the app
+- whether this is the first time ever, this week and this month that this phone is counted: three times yes or no, worked out on your phone
+- a random number made for that one message, so that a message sent twice on a bad connection is counted once
+
+There is no name, no account, and no number for you or your phone, so we cannot connect one day with another. Nothing about your details, CV, jobs, answers or what you do in the app is sent.
+
+As with any message on the internet, our server sees your IP address. It is used for a moment to work out the country and to stop floods of messages, and it is not stored with the counts. The server also keeps ordinary access logs, with IP addresses, for security and to fix errors. The counts themselves are kept, because they say nothing about any one person.
+
+**To stop it:** press **Turn it off** on the notice, or go to **My details**, **About Qareer** and switch off **Count this phone**. The app then sends us nothing. The code is in [app.js](../app/src/main/assets/www/js/app.js) (`countMe`) and [Net.java](../app/src/main/java/ng/com/halalnumeriq/qareer/Net.java) (`opened`). Versions before 1.2.0 count nothing.
+
 ## The web page
 
-This part is about the page at qareer.halalnumeriq.com.ng, not the app. The app counts nothing and tells us nothing.
+This part is about the page at qareer.halalnumeriq.com.ng, not the app.
 
 We count visits to the page, to learn which posts bring people to it. We record the website or campaign link you came from, your country, the kind of device, browser and operating system, and whether you pressed a download link. We do this with our own software on our own server. It sets no cookies, and no analytics or advertising company receives anything. Your IP address is used for a moment to work out the country and a code that changes every day; it is not stored with the counts, and we cannot follow anyone from one day to the next. We delete the counts after 24 months, and their backups 14 days later.
 

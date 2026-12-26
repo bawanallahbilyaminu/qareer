@@ -224,7 +224,7 @@
       return '<div class="screen"><div class="top"><div class="row"><h1>' + h(filter === 'near' ? t('jobs_near', seen()) : filter === 'remote' ? t('jobs_remote') : t('jobs_ng')) + '</h1><button class="lang" lang="' + (D().lang === 'ha' ? 'en' : 'ha') + '"' + on(flip) + '>' + h(t('lang_btn')) + '</button></div>'
         + '<label class="search">' + ic('search') + '<input id="q" type="search" enterkeyhint="search" aria-label="' + h(t('search')) + '" placeholder="' + h(t('search')) + '" value="' + h(query) + '"></label>'
         + '<div class="chips">' + ['all', 'near', 'remote'].map(function (c) { return '<button class="chip" aria-pressed="' + (filter === c) + '"' + on(function () { if (c === 'near' && (!seen() || filter === 'near')) { pickState(); return; } filter = c; limit = 30; draw(); }) + '>' + (c === 'near' ? h(seen() || t('chip_near')) + '<span class="car" aria-hidden="true"></span>' : h(t('chip_' + c))) + '</button>'; }).join('') + '</div>' + (filter === 'near' ? '<button class="swap"' + on(pickState) + '>' + h(t('other_state')) + '</button>' : '') + '</div>'
-        + '<div class="body">' + (update() ? '<button class="card"' + on(getNew) + '><div class="strong">' + h(t('up_new', update())) + '</div><div class="o">' + h(t('up_sub')) + '</div></button>' : '') + (hasMe() ? '' : '<button class="card mango"' + on(function () { go('start'); }) + '>' + ic('doc', 28) + '<span><span class="t">' + h(t('add_cv')) + '</span><br>' + h(t('add_cv_sub')) + '</span></button>')
+        + '<div class="body">' + tellCount() + (update() ? '<button class="card"' + on(getNew) + '><div class="strong">' + h(t('up_new', update())) + '</div><div class="o">' + h(t('up_sub')) + '</div></button>' : '') + (hasMe() ? '' : '<button class="card mango"' + on(function () { go('start'); }) + '>' + ic('doc', 28) + '<span><span class="t">' + h(t('add_cv')) + '</span><br>' + h(t('add_cv_sub')) + '</span></button>')
         + (hasMe() && !(me.wants || []).length && !D().goalAsked ? '<button class="card mango"' + on(function () { edit('goal'); }) + '>' + ic('bag', 28) + '<span><span class="t">' + h(t('goal_card')) + '</span><br>' + h(t('goal_card_sub')) + '</span></button>' : '')
         + '<div id="list">' + listHtml() + '</div>'
         + '<button class="card"' + on(function () { go('paste'); }) + '><div class="strong">' + h(t('paste_link')) + '</div><div class="o">' + h(t('paste_sub')) + '</div></button></div>' + nav('jobs') + '</div>';
@@ -384,6 +384,7 @@
       function link(k, url) { return '<button class="row2"' + on(function () { return NB.call('openUrl', { url: url }); }) + '><div><div class="strong">' + h(t('ab_' + k)) + '</div><div class="v">' + h(t('ab_' + k + '_v')) + '</div></div><span class="link">' + h(t('ab_open')) + '</span></button>'; }
       return '<div class="screen white">' + head(t('about')) + '<div class="body"><h1>Qareer</h1><p class="grey">' + h(t('ab_ver', version || '?')) + '</p><p style="margin-top:14px">' + h(t('ab_what')) + '</p><p class="strong" style="margin:14px 0 18px">' + h(t('ab_by')) + '</p>'
         + '<button class="row2"' + on(async function () { if (update()) return getNew(); toast(t('up_wait')); var ok = await look(true); draw(true); toast(t(!ok ? 'up_fail' : update() ? 'up_new' : 'up_ok', update())); }) + '><div><div class="strong">' + h(update() ? t('up_new', update()) : t('up_check')) + '</div><div class="v">' + h(t(update() ? 'up_sub' : 'up_check_v')) + '</div></div><span class="link">' + h(t(update() ? 'up_get' : 'up_look')) + '</span></button>'
+        + '<button class="row2' + (counting() ? ' on' : '') + '" role="switch" aria-checked="' + counting() + '"' + on(function () { setCount(!counting()); draw(true); }) + '><div><div class="strong">' + h(t('cnt_sw')) + '</div><div class="v">' + h(t('cnt_sw_v')) + '</div></div><span class="sw"><i></i></span></button>'
         + link('guide', REPO + '/blob/main/docs/guide.md') + link('privacy', REPO + '/blob/main/docs/privacy.md') + link('new', REPO + '/blob/main/CHANGELOG.md') + link('bug', REPO + '/issues') + link('code', REPO) + link('help', REPO + '/blob/main/CONTRIBUTING.md') + link('gpl', REPO + '/blob/main/LICENSE')
         + (ownBrowser ? link('engine', 'https://github.com/mozilla-firefox/firefox') : '') + '</div></div>';
     },
@@ -720,7 +721,7 @@
 
   // ---------- backup and delete ----------
   async function backup() {
-    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; delete d.update; d.jobs = { at: 0, list: [] };
+    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; delete d.update; delete d.count; d.jobs = { at: 0, list: [] };
     var files = {}, names = d.apps.reduce(function (a, x) { return a.concat([x.cv, x.letterFile]); }, d.cv ? [d.cv.file] : []);
     for (var i = 0; i < names.length; i++) { try { files[names[i]] = await NB.call('fileRead', { name: names[i] }); } catch (e) { /* a missing file is left out */ } }
     var s = JSON.stringify({ app: 'qareer', v: 1, data: d, files: files }), u = new TextEncoder().encode(s), b = ''; for (var k = 0; k < u.length; k += 8192) b += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
@@ -736,7 +737,7 @@
     var ai = { aiOk: D().aiOk, ais: AI.linked(), models: D().models, aiModels: D().aiModels }; Store.d = Object.assign(Store.d, b.data, ai); await Store.flush(); toast(t('restored')); draw(); refresh(false);
   }
   function wipe() {
-    openSheet('<h2>' + h(t('wipe_q')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(t('wipe_sub')) + '</p>' + btn(t('wipe'), async function () { var l = D().lang; await Store.reset(); await NB.call('wipe'); D().lang = l; closeSheet(); toast(t('wiped')); home('jobs'); refresh(false); }) + btn(t('cancel'), closeSheet, 'second'));
+    openSheet('<h2>' + h(t('wipe_q')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(t('wipe_sub')) + '</p>' + btn(t('wipe'), async function () { var l = D().lang, no = !counting(); await Store.reset(); await NB.call('wipe'); D().lang = l; if (no) setCount(false); closeSheet(); toast(t('wiped')); home('jobs'); refresh(false); }) + btn(t('cancel'), closeSheet, 'second'));
   }
 
   // ---------- new versions ----------
@@ -752,6 +753,35 @@
   }
   function getNew() { return NB.call('openUrl', { url: REPO + '/releases/latest/download/' + (arm64 ? 'Qareer-arm64.apk' : 'Qareer.apk') }); }
 
+  // ---------- how many phones use Qareer ----------
+  // Once a day at most, and only after the notice on the jobs screen was shown. The phone works out by itself whether it is
+  // the first time ever, this week and this month, so no ID is needed. Net.opened() is all that is sent; see docs/privacy.md.
+  function counting() { return !(D().count && D().count.off); }
+  function setCount(yes) { var c = D().count = D().count || {}; c.off = !yes; c.told = c.ok = true; delete c.wait; Store.save(); if (yes) countMe(); }
+  function tellCount() {
+    var c = D().count = D().count || {}; if (c.ok) return '';
+    if (!c.told) { c.told = dates().day; seenNow = true; Store.save(); }
+    return '<div class="card"><div class="strong">' + h(t('cnt_t')) + '</div><div class="o">' + h(t('cnt_s')) + '</div><div class="two" style="margin-top:12px">' + btn(t('cnt_ok'), function () { setCount(true); draw(true); }, 'second') + btn(t('cnt_no'), function () { setCount(false); draw(true); toast(t('cnt_off')); }, 'second') + '</div></div>';
+  }
+  function dates() { // Lagos dates, with weeks from Monday
+    var n = new Date(Date.now() + 3600000), day = n.toISOString().slice(0, 10);
+    return { day: day, week: new Date(n - (n.getUTCDay() + 6) % 7 * 86400000).toISOString().slice(0, 10), month: day.slice(0, 7) };
+  }
+  // Made new for every message, so that one sent twice on a bad connection is counted once.
+  function once() { var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return Array.from(b, function (x) { return (x + 256).toString(16).slice(1); }).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-'); }
+  var seenNow = false, sending = false; // seenNow: the notice first appeared just now, so nothing is sent before the next opening or OK
+  async function countMe() {
+    var c = D().count, d = dates(); if (!c || !c.told || c.off || sending || (seenNow && !c.ok && c.told === d.day) || c.day === d.day) return;
+    if (!c.wait || c.wait.day !== d.day) c.wait = { day: d.day, id: once() };
+    sending = true; Store.save();
+    try {
+      var r = await NB.call('opened', { id: c.wait.id, first: !c.day, week: c.week !== d.week, month: c.month !== d.month });
+      if (r.status === 204) { c.day = d.day; c.week = d.week; c.month = d.month; delete c.wait; Store.save(); }
+    } catch (e) { /* no internet: next time */ }
+    sending = false;
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && version) countMe(); });
+
   // ---------- start ----------
   (async function () {
     ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
@@ -761,6 +791,6 @@
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail);
-    refresh(false).catch(fail); look();
+    refresh(false).catch(fail); look(); countMe();
   })().catch(fail);
 })();
