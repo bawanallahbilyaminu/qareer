@@ -38,8 +38,13 @@ As with any message on the internet, our server sees your IP address. It is used
 
 This part is about the page at qareer.halalnumeriq.com.ng, not the app.
 
-We count visits to the page, to learn which posts bring people to it. We record the website or campaign link you came from, your country, the kind of device, browser and operating system, and whether you pressed a download link. We do this with our own software on our own server. It sets no cookies, and no analytics or advertising company receives anything. Your IP address is used for a moment to work out the country and a code that changes every day; it is not stored with the counts, and we cannot follow anyone from one day to the next. We delete the counts after 24 months, and their backups 14 days later.
+We count visits to the page, to learn which posts bring people to it and which parts they use. We do this in two ways, both with our own software on our own server:
 
-If you do not want to be counted, open [qareer.halalnumeriq.com.ng/?stats=off](https://qareer.halalnumeriq.com.ng/?stats=off) once in the browser you use, which keeps that choice in that browser only, or turn on Do Not Track or Global Privacy Control in it.
+- **The page's report, at bgod.dev,** records the page or campaign link you came from, the links and buttons you press, how far you scroll and how long the page is open, and your country, language, screen width, browser, operating system and kind of device. It is deleted after 180 days.
+- **A shared counter for all our sites, at stats.qonfirm.cloud,** records the website or campaign link you came from, your country, the kind of device, browser and operating system, and whether you pressed a download link. It is deleted after 24 months, and its backups 14 days later.
+
+The page sets no cookies, and no analytics or advertising company receives anything. Your IP address is used for a moment to work out the country and a code that changes every day; it is not stored with the counts, and we cannot follow anyone from one day to the next. The server also keeps ordinary access logs, with IP addresses, for security and to fix errors.
+
+If you do not want to be counted, open [qareer.halalnumeriq.com.ng/?stats=off](https://qareer.halalnumeriq.com.ng/?stats=off) once in the browser you use, which keeps that choice in that browser only and stops both counts, or turn on Do Not Track or Global Privacy Control in it.
 
 The page is run by Halal Numeriq Limited, Sokoto, Nigeria. Questions: [hello@halalnumeriq.com.ng](mailto:hello@halalnumeriq.com.ng).
