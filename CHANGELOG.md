@@ -1,5 +1,8 @@
 # What is new
 
+## 1.2.0
+- Qareer now counts how many phones use it. Once a day it says that it was opened, with no name, no ID and nothing about you. It tells you first, and you can turn it off there or in About Qareer. See [privacy](docs/privacy.md#counting-phones).
+
 ## 1.1.1
 - Many more jobs. Qareer reads more pages of MyJobMag and a whole week of NGO Job Site, not only the newest page.
 - Jobs stay in the list for three weeks, or until they close. Before, older open jobs were lost at each refresh.

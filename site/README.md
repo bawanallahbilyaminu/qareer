@@ -1,6 +1,6 @@
 # The Qareer website
 
-The page at qareer.halalnumeriq.com.ng. Plain HTML and CSS in `public/`: no build step and no cookies. The one script, `public/visits.js`, counts visits with our own Umami, as the page and `docs/privacy.md` say. Change those words before adding an event to it. The app counts nothing.
+The page at qareer.halalnumeriq.com.ng. Plain HTML and CSS in `public/`: no build step and no cookies. The one script, `public/visits.js`, counts visits with our own Umami, as the page and `docs/privacy.md` say. Change those words before adding an event to it. The app counts phones separately, through bgod.dev: see "Counting phones" in `docs/privacy.md`.
 
 - The Download buttons use `releases/latest/download/Qareer.apk` and `Qareer-arm64.apk`, so every GitHub release must attach files with exactly those names and must not be a pre-release. The page then needs no change for a new version. Update the file size in `index.html` if it changes a lot.
 - What the page says about the app comes from `README.md` and `docs/`. Change both together.

@@ -15,7 +15,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** The only places the app itself talks to: public job lists, and the AI services the person connected with their own key. */
+/** The only places the app itself talks to: public job lists, the AI services the person connected with their own key,
+ * GitHub for new versions, and the daily count of phones (opened). */
 final class Net {
     private static final Set<String> JOB_HOSTS = new HashSet<>(Arrays.asList(
             "www.myjobmag.com", "www.hotnigerianjobs.com", "ngojobsite.com", "boards-api.greenhouse.io", "jobicy.com"));
@@ -47,6 +48,12 @@ final class Net {
     /** What the newest released version is. Says nothing about the person or the phone. */
     static JSONObject newest() throws Exception {
         return send(new URL("https://api.github.com/repos/bawanallahbilyaminu/qareer/releases/latest"), null, null, 30_000);
+    }
+
+    /** Says that the app was opened today, for counting phones. This is everything that is sent; docs/privacy.md lists it. */
+    static JSONObject opened(String once, String version, boolean first, boolean week, boolean month) throws Exception {
+        JSONObject o = new JSONObject().put("id", once).put("version", version).put("first", first).put("week", week).put("month", month);
+        return send(new URL("https://bgod.dev/api/v1/apps/qareer/opens"), o.toString(), null, 30_000);
     }
 
     static JSONObject models(String who, String key) throws Exception {
