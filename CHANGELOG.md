@@ -1,5 +1,10 @@
 # What is new
 
+## 1.2.1
+- Forms that ask you to paste your CV and cover letter in one box now get both. Before, only the letter was pasted. A box for the CV alone is filled too.
+- The CV and cover letter as one PDF. Qareer makes it and uses it when a form or an advert asks for one file, on forms and in emails. You can also turn it on yourself, read it first, and save a copy.
+- When a question shows an example, such as "1. Illela 2. Tambuwal", Qareer no longer writes the example as your answer. It leaves the question for you.
+
 ## 1.2.0
 - Qareer now counts how many phones use it. Once a day it says that it was opened, with no name, no ID and nothing about you. It tells you first, and you can turn it off there or in About Qareer. See [privacy](docs/privacy.md#counting-phones).
 

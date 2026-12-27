@@ -55,6 +55,25 @@
   ];
   var OTHER_PERSON = /\brefer(ee|ence|rer)s?\b|\bnext of kin\b|\bemergency\b|\bguarantor\b|\bspouse\b|\bsupervisor\b|\bfather\b|\bmother\b|\bparent\b|\bguardian\b|\bline manager\b/;
 
+  // Employers who want the CV and the cover letter together: in one box, or as one file.
+  var CV = '(?:cv|resume|r sum|curriculum vitae)s?', LETTER = '(?:(?:cover|covering|motivation|motivational|application) letters?|letters? of (?:motivation|interest|application))';
+  var JOIN = '\\W{1,3}(?:(?:and|or|with|plus|as well as|together with|along with)\\W{1,3})?(?:[\\w-]+ ){0,4}?';
+  var BOTH = new RegExp('\\b' + CV + '\\b' + JOIN + LETTER + '\\b|\\b' + LETTER + '\\b' + JOIN + CV + '\\b');
+  var NOT = /\b(not|dont|without|separate(ly)?|instead of|no need|link|url)\b/;
+  // Help text after the question may say "do not share links", so only the words up to the match count.
+  function clear(re, l) { var m = re.exec(l); return !!m && !NOT.test(l.slice(0, m.index + m[0].length)); }
+  var PASTE = new RegExp('^(?:(?:please|kindly) )?(?:copy and paste|copy|paste|enter|type|insert|provide|add|put|write)\\b.{0,30}\\b' + CV + '\\b|^(?:your |full |text of )*' + CV + '(?:[ /]+' + CV + ')?(?: text| in full| here| below)?$');
+  // Does an advert ask for the CV and the letter in one file?
+  var ONE = /\b(one|single|same|1)\s+(\(\d\)\s*)?((ms|microsoft|pdf|word|combined|merged|\.?docx?|continuous)[\s-]+){0,3}(file|document|pdf|attachment)\b|\b(combine|combined|merge|merged)\b(\s+\w+){0,4}\s+(file|document|pdf|attachment|into|as)\b/;
+  function oneFile(text) {
+    var s = String(text || '').toLowerCase().replace(/\u00e9/g, 'e').replace(/[\u2018\u2019']/g, '').replace(/\s+/g, ' '), near = new RegExp('\\b' + CV + '\\b.{0,60}?\\b' + LETTER + '\\b|\\b' + LETTER + '\\b.{0,60}?\\b' + CV + '\\b', 'g'), m;
+    while ((m = near.exec(s))) {
+      var around = s.slice(Math.max(0, m.index - 70), m.index + m[0].length + 150);
+      if (ONE.test(around) && !/\bseparate(ly)?\b|\b(not|dont|never)\b.{0,25}\b(combine|merge|one|single)/.test(around)) return true;
+    }
+    return false;
+  }
+
   // "State your notice period" is an instruction, not a question about a state.
   function verbs(l) { return l.replace(/\b(kindly |please )?state (your|the|why|how|any|if|whether|when|what|which|clearly|briefly|below|here|in|a|all|expected|current|preferred)\b(?! of (origin|residence))/g, '$2'); }
   // "Make reference to your results" and "reference number" are not about a referee.
@@ -67,10 +86,13 @@
     // "I agree" can also be a list with nothing but yes in it.
     if ((f.kind === 'one' || f.kind === 'many' || f.kind === 'combo' || f.kind === 'select') && agrees(f)) return 'consent';
     if (f.kind === 'file') {
+      if (clear(BOTH, l)) return 'fileBoth';
       if (/cover(ing)? letter|motivation/.test(l) && !/\b(cv|resume)\b/.test(l)) return 'fileLetter';
       if (/\b(cv|resume|curriculum|r sum )\b/.test(l) || /r\u00e9sum\u00e9/i.test(f.label)) return 'fileCv';
       return 'fileOther';
     }
+    if (f.kind === 'text' && clear(BOTH, l)) return 'both';
+    if (f.kind === 'text' && f.type === 'textarea' && clear(PASTE, l)) return 'cvText';
     if (/^ref(eree)?s? ?\d?\b|\brefer(ee|ence)s?\b/.test(l) && !/how did|referred by|referral/.test(l) || /\brefer(ee|ence)s?\b/.test(s)) return 'referee';
     if (/^if\b.{0,60}\b(other|yes|no|so|specify|state|selected|chose|applicable|enter|provide|explain|give|share)\b/.test(l) && !/\bif (you are )?employed\b/.test(l)) return 'follow';
     if (/\b(former|previous|current|past|existing)( \w+){0,4} (staff|employee)\b|\b(ever|previously) (been )?(work|employ|applied|volunteer)\w*|\breferred\b|\b(relative|family member|friend)s? (work|in|at|employ)|\bright to work\b|\b(require|need)\b.{0,20}\bsponsor|\bconflict of interest\b|\bprimary assignment\b|\bppa\b/.test(l)) return 'yourself';
@@ -104,6 +126,14 @@
     if (/^(link|url)\b|\b(link|url) (to|of|for)\b|\bpaste (a|the|your) link\b/.test(l) && !/https?:|www\.|[a-z0-9-]+\.[a-z]{2,}/i.test(t)) return false;
     if (/^(describe|explain|how would|how do|why|tell us|in words)\b/.test(l) && n.split(' ').length < 4) return false;
     return true;
+  }
+
+  // "See an example: 1. Illela 2. Tambuwal": an answer made only of the form's own example is no answer.
+  function echo(f, text) {
+    var m = /\b(examples?|e\.? ?g\b\.?|such as|for instance)(?![a-z])[\s:.,]*([\s\S]+)$/i.exec(String(f.label || '') + ' ' + (f.hint || '')), a = norm(text).replace(/[.:/]/g, ' ').split(/ +/).filter(function (w) { return w && !/^(\d+|and|or|the|a|in|state|town)$/.test(w); });
+    if (!m || !a.length || a.length > 15) return false;
+    var ex = ' ' + norm(m[2]).replace(/[.:/]/g, ' ').replace(/ +/g, ' ') + ' ';
+    return a.every(function (w) { return ex.indexOf(' ' + w + ' ') >= 0; });
   }
 
   function agrees(f) { var o = (f.options || []).filter(function (x, i) { return x && !(f.blank && f.blank[i]); }); return o.length > 0 && o.length <= 2 && o.every(function (x) { return /\b(acknowledge|confirm|agree|consent|accept|understand|certify)\b/i.test(x); }); }
@@ -289,6 +319,8 @@
         }, check: true } : null;
       }
       case 'letter': return f.kind === 'text' && ctx.letter ? { text: ctx.letter, check: true } : null;
+      case 'cvText': return ctx.cvText ? { text: ctx.cvText, check: true } : null;
+      case 'both': return ctx.cvText && ctx.letter ? { text: ctx.letter.replace(/\b(CV|résumé|resume) is attached\b/i, '$1 is below') + '\n\nCURRICULUM VITAE\n\n' + ctx.cvText, check: true } : null;
       case 'languages': return (me.languages || []).length ? { text: me.languages.join(', '), many: me.languages, check: /proficien|fluent|level/.test(norm(f.label)) } : null;
       case 'skills': return (me.skills || []).length ? { text: me.skills.join(', '), check: true } : null;
     }
@@ -297,6 +329,7 @@
   var MONTH = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   function T(v, check) { return v ? { text: String(v), wants: [String(v)], check: check } : null; }
 
+  var PAPER = { letter: 1, both: 1, cvText: 1 }; // answered with the CV and letter made for this job
   function qkey(label) { return norm(label).slice(0, 160); }
 
   // Turns a value into something the page filler can do, or null when it does not fit the field.
@@ -308,9 +341,10 @@
       if (f.type === 'number' && !/^\d+(\.\d+)?$/.test(v)) return null;
       if (f.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(v)) return null;
       if (/^(month|week|time|datetime-local)$/.test(f.type)) return null;
+      var cut = PAPER[a.key] && f.max && v.length > f.max;
       if (f.max && v.length > f.max) { if (v.length < 60) return null; v = v.slice(0, f.max); v = v.slice(0, Math.max(v.lastIndexOf('.') + 1, v.lastIndexOf(' '))); }
       if (f.type !== 'textarea') v = v.replace(/\s*\n+\s*/g, ' ');
-      return { id: f.id, value: v, check: a.check };
+      return cut ? { id: f.id, value: v, check: true, note: t('b_cut') } : { id: f.id, value: v, check: a.check };
     }
     if (f.kind === 'combo' && !o.length) return a.text ? { id: f.id, pick: [], text: a.short || a.text, check: a.check } : null;
     if (f.kind === 'tick') return null;
@@ -326,7 +360,7 @@
   }
 
   window.Match = {
-    norm: norm, noCite: noCite, plain: plain, fits: fits, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
+    oneFile: oneFile, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
     // Sorts the page's questions: plan = ready answers, ask = for the AI, need = only the person can answer.
     plan: function (fields, me, ctx) {
       var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };
@@ -336,7 +370,7 @@
         if (f.value && (f.done || f.touched || f.kind !== 'select' && f.kind !== 'drop')) return;
         var key = keyOf(f);
         if (key === 'never') { out.danger = true; out.need.push(f); return; }
-        if (key !== 'consent' && key !== 'private' && key !== 'follow' && key !== 'letter' && key !== 'yourself' && (Open.kind(f) || f.type === 'textarea' && f.label.length > 120)) { // a whole paragraph is never a question for one word from the profile // "Why are you applying for this role?" is not a question about the role's name
+        if (key !== 'consent' && key !== 'private' && key !== 'follow' && !PAPER[key] && key !== 'yourself' && (Open.kind(f) || f.type === 'textarea' && f.label.length > 120)) { // a whole paragraph is never a question for one word from the profile // "Why are you applying for this role?" is not a question about the role's name
           var mine = Memory.recall(f, ctx.job), ms = mine && fit(f, shape(f, { text: mine.text, check: true }));
           if (ms) out.plan.push(ms); else out.ask.push(f);
           return;
@@ -346,20 +380,20 @@
         var old = f.kind === 'file' || f.kind === 'tick' ? null : Memory.recall(f, ctx.job);
         if (key === 'private') { var ps = old && shape(f, { text: old.text, wants: [old.text], many: old.text.split('; '), check: true }); if (ps) out.plan.push(ps); else out.need.push(f); return; }
         if (key === 'follow') { if (f.required) out.need.push(f); return; } // "If yes, explain": depends on another answer
-        if (f.kind === 'file') { out.files.push({ f: f, what: key === 'fileCv' ? 'cv' : key === 'fileLetter' ? 'letter' : '' }); return; }
+        if (f.kind === 'file') { out.files.push({ f: f, what: { fileCv: 'cv', fileLetter: 'letter', fileBoth: 'both' }[key] || '' }); return; }
         var a = null, s = null, mem = old && { text: old.text, wants: [old.text], many: old.text.split('; '), check: !old.sure };
         if (mem && old.sure) s = fit(f, shape(f, mem));
         if (!s) {
           if (key === 'referee') a = referee(f, me, refN);
           else if (key && key !== 'other') a = answer(key, f, me, ctx);
-          if (a) s = fit(f, shape(f, a));
+          if (a) { a.key = key; s = fit(f, shape(f, a)); }
           // Not a plain box: let the AI read the whole question. What the rule found waits as a spare.
-          if (ctx.ai && !plain(f) && key !== 'referee' && key !== 'other' && key !== 'letter' && f.kind !== 'tick') { if (s) out.spare[f.id] = { id: s.id, value: s.value, pick: s.pick, text: s.text, check: true }; out.ask.push(f); return; }
+          if (ctx.ai && !plain(f) && key !== 'referee' && key !== 'other' && !PAPER[key] && f.kind !== 'tick') { if (s) out.spare[f.id] = { id: s.id, value: s.value, pick: s.pick, text: s.text, check: true }; out.ask.push(f); return; }
         }
         if (!s && mem) s = fit(f, shape(f, mem));
         if (s) { if (!plain(f) && f.kind === 'text') s.check = true; put(s); return; }
         // Facts about the person that we do not have must come from the person, not from the AI.
-        if (key && ['letter', 'years', 'skills', 'jobTitle'].indexOf(key) < 0) { out.need.push(f); return; }
+        if (key && ['letter', 'both', 'cvText', 'years', 'skills', 'jobTitle'].indexOf(key) < 0) { out.need.push(f); return; }
         if (f.kind === 'tick') { out.need.push(f); return; }
         out.ask.push(f);
       });

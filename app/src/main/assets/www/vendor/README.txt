@@ -1,4 +1,5 @@
-pdf.min.js, pdf.worker.min.js: pdfjs-dist 3.11.174 legacy build. jspdf.umd.min.js: jspdf 4.2.1. Both rewritten for older phones with
+pdf.min.js, pdf.worker.min.js: pdfjs-dist 3.11.174 legacy build. jspdf.umd.min.js: jspdf 4.2.1. pdf-lib.min.js: pdf-lib 1.17.1
+  (joins the CV and the letter into one file). All rewritten for older phones with
   esbuild <file> --minify --charset=utf8 --target=chrome70
 js/old.js is put in front of pdf.worker.min.js.
 fflate.js: fflate. Licences are beside this file.

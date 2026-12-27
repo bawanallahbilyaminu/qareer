@@ -10,6 +10,7 @@
 
 ## Good to know
 
+- Some employers want your CV and cover letter in one file. Qareer turns on **Send the CV and letter as one file** when the advert says so. You can also turn it on yourself, on the page where your CV and letter are ready.
 - Some employers say they do not want AI answers. Qareer tells you when it sees this. Treat the AI's text as a draft and rewrite it in your own words.
 - To see or delete answers that Qareer saved, open **My details**, then **What Qareer saved**.
 

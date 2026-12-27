@@ -3,7 +3,7 @@
 (function () {
   var norm = function (s) { return Match.norm(s); };
   // Answers that belong to one form or one day only.
-  var ONCE = { never: 1, consent: 1, letter: 1, position: 1, age: 1, years: 1, dobPart: 1, follow: 1, fileCv: 1, fileLetter: 1, fileOther: 1 };
+  var ONCE = { never: 1, consent: 1, letter: 1, both: 1, cvText: 1, position: 1, age: 1, years: 1, dobPart: 1, follow: 1, fileCv: 1, fileLetter: 1, fileBoth: 1, fileOther: 1 };
   var SECRET = /\b(passwords?|passcode|pass phrase|pin|otp|cvv|bvn|token|captcha|signature|(verification|security|access|confirmation|sms|auth\w*|one time) (code|question|answer|number)|(credit|debit|atm|bank) card|card (no|number)|(bank )?account (no|number|name)|sort code|iban)\b/;
   var HERE = /\b(ever|previously|former|currently|before)\b.{0,40}\b(work|employ|appl|staff|volunteer|intern)\w*|\breferred\b|\b(relative|family|friend)s?\b.{0,40}\b(work|employ|staff|here)|\bconflict of interest\b|\bwho told you\b/; // true for one employer, not the next
   var OTHERS = /\brefer(ee|ence)s?\b|\bnext of kin\b|\bemergency\b|\bguarantor\b|\bspouse\b|\bfather\b|\bmother\b|\bparent\b|\bguardian\b|\bsupervisor\b|\bkin\b/;

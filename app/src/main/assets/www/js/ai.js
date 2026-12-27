@@ -341,7 +341,7 @@
         + '- "detail": it only asks for one personal detail from this list: ' + 'fullName, email, phone, linkedin, website, address, city, stateHome, stateOrigin, lga, country, nationality, gender, dob, marital, salary, notice, relocate, grade, employer, jobTitle, source. Write that name in "detail" and leave "answer" empty. The app fills it in. For every other kind "detail" is empty. "salary" is what they want to earn. "notice" is when they can start or their notice period.\n'
         + '- "about_me": it asks about their experience, training, skills or achievements. Use only facts in PERSON. Never invent an employer, project, number, tool or result.\n'
         + '- "knowledge": it tests what they know, how they would do something, or what they would do in a situation. Always answer it fully and correctly, with clear steps, at the level this job needs. It does not need facts from PERSON. Do not pretend that they already did it.\n'
-        + '- "only_me": nobody but the person can know it, such as their internet and power at home, a link to their own work, their availability or their promise. Leave "answer" and "pick" empty, unless PERSON.they_told_us holds the answer: then use "about_me" and answer from their_words.\n'
+        + '- "only_me": nobody but the person can know it, such as their internet and power at home, a link to their own work, their availability, other towns or areas where they could live or work, or their promise. Leave "answer" and "pick" empty, unless PERSON.they_told_us holds the answer: then use "about_me" and answer from their_words.\n'
         + 'Rules:\n- A question with options: put the option number in "pick" and leave "answer" empty. Choose what the facts support, also when the words are different: a degree answers "Do you have a degree?", reports in Excel answer "Can you use Excel?".\n'
         + '- Years of experience: copy the time from "how_long" in PERSON; never work out dates yourself and never round up. "In this role" or "with a tool" counts only the jobs where they did that work, and jobs held at the same time are not added together. Begin the answer with the time, such as "1 year 10 months", then say in one sentence which job it is. Never give the total for a question about one role.\n'
         + '- Permission to work, right to work or sponsorship: PERSON.nationality decides it, this is not "only_me". A Nigerian who lives in Nigeria may take a job in Nigeria, or a job done from home in Nigeria, without sponsorship. For a job in another country leave it empty.\n'
@@ -349,6 +349,7 @@
         + '- Describe a time, a decision or a result: use the closest real work in PERSON and say what they did. If the data or the outcome is not in PERSON, write only the part that is true and say in "missing" what they must add. If nothing in PERSON is close, leave "answer" empty.\n'
         + '- Where they need support, or a weakness: name a tool or duty in JOB that PERSON does not show, and how they would learn it. Do not name something PERSON has.\n'
         + '- "missing": under 15 simple words that tell the person what to write or add, speaking to them as "you". Empty when the answer is complete.\n'
+        + '- An example inside a question ("e.g.", "see an example") only shows how to write the answer. Never give the example as the answer.\n'
         + '- Match the answer to the question: a date question gets a time, a number question gets a number, a link question gets a link. Stay under most_words. Usual length for a text box: 40 to 90 words.',
         O({ answers: { type: 'array', items: O({ id: { type: 'integer' }, kind: S, detail: S, answer: S, pick: { type: 'array', items: { type: 'integer' } }, missing: S }) } }));
       var by = {}; list.forEach(function (f) { by[f.id] = f; });
@@ -369,6 +370,8 @@
         if (a.kind === 'only_me' || /^(n\/?a|none|not (available|provided|specified)|unknown)\.?$/i.test(t) || t.indexOf('\u0000') >= 0) return left;
         // Numbers in the question and the advert may be repeated. An answer about the person may not bring new ones.
         t = a.kind === 'knowledge' ? plain(t) : honest(t, fa + ' ' + jt.replace(TOOL, '') + ' ' + f.label + ' ' + yearsIn(me));
+        // The example in a question, copied back, is not their answer unless their own details say the same.
+        if (t && Match.echo(f, t) && !Match.norm(t).split(' ').every(function (w) { return /^[\d.]+$/.test(w) || (' ' + Match.norm(fa).replace(/[.:/]/g, ' ') + ' ').indexOf(' ' + w.replace(/[.:/]/g, '') + ' ') >= 0; })) return { id: f.id, need: true, note: miss || window.t('b_example') };
         var got = t && Match.fits(f, t) ? Match.shape(f, { text: t, check: true }) : null;
         if (got && miss) got.note = miss;
         return got || left;

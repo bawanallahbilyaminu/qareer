@@ -21,6 +21,15 @@
     },
     head: function (s) { this.y += 3.4; this.room(16); this.font(true, 11.5, BLUE); this.text(s); this.d.setDrawColor(200, 205, 230); this.d.setLineWidth(0.3); this.d.line(L, this.y + 0.3, R, this.y + 0.3); this.y += 2.4; }
   };
+  // The same CV as plain text, for a form that wants it typed into a box.
+  function Lines() { this.l = []; this.y = 0; }
+  Lines.prototype = {
+    font: function () {}, room: function () {},
+    text: function (s) { this.l.push(String(s)); },
+    bullet: function (s) { this.l.push('- ' + s); },
+    pair: function (a, b) { if (!/^[A-Z ()&]+$/.test(this.l[this.l.length - 1])) this.l.push(''); this.l.push(a + (b ? ' (' + b + ')' : '')); },
+    head: function (s) { this.l.push('', s.toUpperCase()); }
+  };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function when(s) { var m = String(s || '').match(/^(\d{4})(?:-(\d\d))?/); return m ? (m[2] ? MON[m[2] - 1] + ' ' : '') + m[1] : ''; }
   function span(a, b, now) { var x = when(a), y = now ? 'Present' : when(b); return x && y ? x + ' \u2013 ' + y : x || y; }
@@ -34,46 +43,55 @@
   function out(p) { var s = p.d.output('datauristring'); return s.slice(s.indexOf(',') + 1); }
   function lines(s) { return String(s || '').replace(/[\ue000-\uf8ff\u25cf\u25aa]/g, '\u2022').replace(/;?\s*\u2022\s*/g, '\n').split(/\n|(?<!\b[A-Z])\.\s+(?=[A-Z])/).map(function (x) { return x.replace(/^[\s\u2022\-*]+/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean); }
 
+  function write(p, me, d) {
+    p.font(true, 21, BLUE); p.text(name(me)); p.y += 0.6;
+    if (d.headline) { p.font(true, 11.5); p.text(d.headline); p.y += 0.4; }
+    p.font(false, 9.5, SOFT); p.text(Docs.contact(me)); p.y += 1;
+    var sum = d.summary || me.about;
+    if (sum) { p.head('Profile'); p.font(false, 10.5); p.text(sum); }
+    // Employers look for skills first, so the ones that match this job are near the top.
+    var sk = d.skills && d.skills.length ? d.skills.concat((me.skills || []).filter(function (s) { return d.skills.map(function (x) { return x.toLowerCase(); }).indexOf(s.toLowerCase()) < 0; })).slice(0, 16) : me.skills || [];
+    if (sk.length) { p.head('Key skills'); p.font(false, 10.5); p.text(sk.join(', ')); }
+    if (me.proud) { p.head('Achievement'); p.font(false, 10.5); lines(me.proud).forEach(function (b) { p.bullet(b); }); }
+    if (!(me.work || []).length) education();
+    if ((me.work || []).length) {
+      p.head('Work experience');
+      me.work.forEach(function (w, i) {
+        if (i) p.y += 2;
+        p.pair(w.title || w.org, span(w.from, w.to, w.now), 11);
+        p.font(false, 10, SOFT); var o = [w.title ? w.org : '', w.place].filter(Boolean).join(', '); if (o) p.text(o); p.y += 0.6;
+        p.font(false, 10.5); ((d.work && d.work[i] && d.work[i].length ? d.work[i] : lines(w.tasks))).forEach(function (b) { p.bullet(b); });
+      });
+    }
+    if ((me.work || []).length) education();
+    function education() {
+      if (!(me.edu || []).length) return;
+      p.head('Education');
+      me.edu.forEach(function (e, i) { if (i) p.y += 1.6; p.pair([e.qual, e.course].filter(Boolean).join(' ') || e.school, span(e.from, e.to), 11); p.font(false, 10, SOFT); p.text([e.school, e.grade].filter(Boolean).join(', ')); });
+    }
+    var ny = { done: 'Completed', exempt: 'Exempted', serving: 'Currently serving' }[me.nysc];
+    if (ny) { p.head('National Youth Service (NYSC)'); p.font(false, 10.5); p.text(ny + (me.nyscYear ? ', ' + me.nyscYear : '')); }
+    if ((me.certs || []).length) { p.head('Certificates and training'); p.font(false, 10.5); me.certs.forEach(function (c) { p.bullet(c); }); }
+    if ((me.languages || []).length) { p.head('Languages'); p.font(false, 10.5); p.text(me.languages.join(', ')); }
+    p.head('Referees'); p.font(false, 10.5);
+    if ((me.refs || []).length) me.refs.forEach(function (r) { p.text([r.name, r.role, r.org, r.phone, r.email].filter(Boolean).join(', ')); }); else p.text('Available on request');
+  }
+
   window.Docs = {
     name: name,
     fileName: function (me, what) { return (name({ first: me.first, last: me.last }) || 'My').replace(/[^\w\u00c0-\u024f\u0253\u0257\u0199\u01b4\u0181\u018a\u0198\u01b3\u1e00-\u1eff]+/g, '-').replace(/^-|-$/g, '') + '-' + what + '.pdf'; },
     contact: function (me) { return [me.phone, me.email, [me.city, me.stateHome].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', '), me.linkedin && me.linkedin.replace(/^https?:\/\/(www\.)?/, '')].filter(Boolean).join('   |   '); },
 
     // d: { summary, work: {i: [bullets]}, skills } from the AI, or {} to use the person's own words.
-    cv: async function (me, d) {
-      var p = await fresh(name(me) + ' CV', me);
-      p.font(true, 21, BLUE); p.text(name(me)); p.y += 0.6;
-      if (d.headline) { p.font(true, 11.5); p.text(d.headline); p.y += 0.4; }
-      p.font(false, 9.5, SOFT); p.text(Docs.contact(me)); p.y += 1;
-      var sum = d.summary || me.about;
-      if (sum) { p.head('Profile'); p.font(false, 10.5); p.text(sum); }
-      // Employers look for skills first, so the ones that match this job are near the top.
-      var sk = d.skills && d.skills.length ? d.skills.concat((me.skills || []).filter(function (s) { return d.skills.map(function (x) { return x.toLowerCase(); }).indexOf(s.toLowerCase()) < 0; })).slice(0, 16) : me.skills || [];
-      if (sk.length) { p.head('Key skills'); p.font(false, 10.5); p.text(sk.join(', ')); }
-      if (me.proud) { p.head('Achievement'); p.font(false, 10.5); lines(me.proud).forEach(function (b) { p.bullet(b); }); }
-      if (!(me.work || []).length) education();
-      if ((me.work || []).length) {
-        p.head('Work experience');
-        me.work.forEach(function (w, i) {
-          if (i) p.y += 2;
-          p.pair(w.title || w.org, span(w.from, w.to, w.now), 11);
-          p.font(false, 10, SOFT); var o = [w.title ? w.org : '', w.place].filter(Boolean).join(', '); if (o) p.text(o); p.y += 0.6;
-          p.font(false, 10.5); ((d.work && d.work[i] && d.work[i].length ? d.work[i] : lines(w.tasks))).forEach(function (b) { p.bullet(b); });
-        });
-      }
-      if ((me.work || []).length) education();
-      function education() {
-        if (!(me.edu || []).length) return;
-        p.head('Education');
-        me.edu.forEach(function (e, i) { if (i) p.y += 1.6; p.pair([e.qual, e.course].filter(Boolean).join(' ') || e.school, span(e.from, e.to), 11); p.font(false, 10, SOFT); p.text([e.school, e.grade].filter(Boolean).join(', ')); });
-      }
-      var ny = { done: 'Completed', exempt: 'Exempted', serving: 'Currently serving' }[me.nysc];
-      if (ny) { p.head('National Youth Service (NYSC)'); p.font(false, 10.5); p.text(ny + (me.nyscYear ? ', ' + me.nyscYear : '')); }
-      if ((me.certs || []).length) { p.head('Certificates and training'); p.font(false, 10.5); me.certs.forEach(function (c) { p.bullet(c); }); }
-      if ((me.languages || []).length) { p.head('Languages'); p.font(false, 10.5); p.text(me.languages.join(', ')); }
-      p.head('Referees'); p.font(false, 10.5);
-      if ((me.refs || []).length) me.refs.forEach(function (r) { p.text([r.name, r.role, r.org, r.phone, r.email].filter(Boolean).join(', ')); }); else p.text('Available on request');
-      return out(p);
+    cv: async function (me, d) { var p = await fresh(name(me) + ' CV', me); write(p, me, d); return out(p); },
+    cvText: function (me, d) { var p = new Lines(); write(p, me, d); return p.l.join('\n'); },
+    // Two finished PDFs as one, page by page. Throws when a file is locked or damaged.
+    join: async function (parts, title, me) {
+      if (!window.PDFLib) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'vendor/pdf-lib.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      var all = await PDFLib.PDFDocument.create();
+      for (var i = 0; i < parts.length; i++) { var d = await PDFLib.PDFDocument.load(parts[i], { parseSpeed: Infinity }); (await all.copyPages(d, d.getPageIndices())).forEach(function (p) { all.addPage(p); }); }
+      all.setTitle(title); all.setAuthor(name(me));
+      return all.saveAsBase64({ objectsPerTick: Infinity });
     },
     letterText: function (me, job, paras) {
       return 'Dear Hiring Manager,\n\nApplication for ' + job.title + '\n\n' + paras.join('\n\n') + '\n\nYours faithfully,\n' + name(me);

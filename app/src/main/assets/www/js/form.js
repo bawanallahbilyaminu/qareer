@@ -10,9 +10,9 @@
   var shownBar = null;
   function bar(title, sub, button) { shownBar = [title, sub, button]; return NB.call('jobBar', { title: title, sub: sub || '', button: button || '', help: s && s.help && s.act !== 'done' ? t(s.help) : '', helpOn: !!(s && s.here), ask: !!(s && !s.grab && s.act !== 'done' && (s.filled || s.typed && Object.keys(s.typed).length)) }); }
   // Questions that want words of the person's own, where the AI can write a first version.
-  var PLAIN = /^(firstName|middleName|lastName|fullName|email|altEmail|phone|whatsapp|linkedin|website|nin|address|city|dob|dobPart|age|salary|curSalary|gradYear|nyscYear|nyscNo|school|course|grade|qualification|employer|jobTitle|position|lga|stateHome|stateOrigin|country|nationality|gender|marital|never|consent)$/;
+  var PLAIN = /^(firstName|middleName|lastName|fullName|email|altEmail|phone|whatsapp|linkedin|website|nin|address|city|dob|dobPart|age|salary|curSalary|gradYear|nyscYear|nyscNo|school|course|grade|qualification|employer|jobTitle|position|lga|stateHome|stateOrigin|country|nationality|gender|marital|never|consent|both|cvText)$/;
   function helps(f) { return !!f && f.kind === 'text' && /^(textarea|text|)$/.test(f.type || '') && f.label.length > 3 && Memory.askable(f) && (f.mine && f.value.split(' ').length > 3 && !SELF.test(Match.keyOf(f) || '') || !(PLAIN.test(Match.keyOf(f) || '') && (f.type !== 'textarea' || f.label.length < 30))); }
-  var SELF = /^(firstName|middleName|lastName|fullName|email|altEmail|phone|whatsapp|linkedin|website|nin|address|city|dob|dobPart|never|consent)$/;
+  var SELF = /^(firstName|middleName|lastName|fullName|email|altEmail|phone|whatsapp|linkedin|website|nin|address|city|dob|dobPart|never|consent|both|cvText)$/;
   function noAi(v, more) { var x = ((v.page || {}).text || '') + ' ' + (more || ''); v.noAi = NOAI.test(x) || OWN.test(x); }
   async function lookHere(v) {
     var f = !v.page || v.page.wall ? null : await evaluate('window.__nemi?__nemi.current():null');
@@ -97,12 +97,18 @@
     var fields = await evaluate('__nemi.fields()') || [], d = Store.d, me = d.me;
     // Some employers say answers must not come from AI. The person decides: the AI still writes, and we say plainly that it is only a draft.
     noAi(v, fields.map(function (f) { return f.label; }).join(' '));
-    var useAi = AI.ready(), ctx = { job: v.job, answers: d.answers, letter: v.app.letter, source: v.job.sample ? '' : (Jobs.SOURCES[v.job.src] || {}).name, ai: useAi };
+    var useAi = AI.ready(), ctx = { job: v.job, answers: d.answers, letter: v.app.letter, cvText: v.app.cvText || Docs.cvText(me, {}), source: v.job.sample ? '' : (Jobs.SOURCES[v.job.src] || {}).name, ai: useAi };
     var plan = Match.plan(fields, me, ctx);
     v.danger = plan.danger;
     bar(t('b_filling'), '');
-    async function files(plan) { for (var i = 0; i < plan.files.length; i++) {
-      var x = plan.files[i], name = x.what === 'cv' ? v.app.useOwn && d.cv ? d.cv.file : v.app.cv : x.what === 'letter' ? v.app.letterFile : '';
+    async function files(plan) {
+      // The advert wants one file and the form has one place for it.
+      if (v.app.both && (v.app.one === undefined ? Match.oneFile(advert(v).text) || Match.oneFile((v.page || {}).text) : v.app.one) && !plan.files.some(function (x) { return x.what === 'letter' || x.what === 'both'; })) {
+        var cv = plan.files.filter(function (x) { return x.what === 'cv'; }), only = plan.files.length === 1 && !/certif|passport|photo|picture|\bid\b|licen|transcript|degree|credential|result|signature|portfolio/i.test(plan.files[0].f.label);
+        if (cv.length === 1) cv[0].what = 'both'; else if (only) plan.files[0].what = 'both';
+      }
+      for (var i = 0; i < plan.files.length; i++) {
+      var x = plan.files[i], name = x.what === 'cv' ? v.app.useOwn && d.cv ? d.cv.file : v.app.cv : x.what === 'letter' ? v.app.letterFile : x.what === 'both' ? v.app.both : '';
       if (!name || !accepts(x.f.accept, name)) { plan.need.push(x.f); continue; }
       if (x.f.value) continue;
       var data = await NB.call('fileRead', { name: name });
@@ -255,6 +261,7 @@
       if (s) s.closed = true;
       var v = s = { app: o.app, job: o.job, grab: o.grab, auto: o.auto, go: o.auto || o.go, been: {}, turn: 0, url: o.url }, files = [], d = Store.d;
       if (o.app) {
+        if (o.app.both) files.push({ name: o.app.both, label: t('f_both') });
         if (o.app.useOwn && d.cv) files.push({ name: d.cv.file, label: t('f_own') });
         files.push({ name: o.app.cv, label: t('f_cv') }, { name: o.app.letterFile, label: t('f_letter') });
         if (!o.app.useOwn && d.cv) files.push({ name: d.cv.file, label: t('f_own') });
