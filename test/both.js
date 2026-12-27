@@ -14,6 +14,7 @@ const PAGES = {
 const ONE = 'We need a field officer. How to apply: send your CV and cover letter as a single PDF document before Friday.';
 const J = (n, text, apply) => ({ id: 'j' + n, src: 'link', title: 'Field Officer ' + n, org: 'Example ' + n, where: 'Kano', states: ['Kano'], date: today, url: U(n), text, opened: true, apply: apply || { type: 'form', url: U(n), email: '' } });
 const JOBS = [1, 2, 3, 4, 5, 6].map(n => J(n, n === 3 || n === 4 ? ONE : 'We need a field officer. Send your CV.')).concat([J(7, ONE, { type: 'email', email: 'jobs@example.com', url: '' })]);
+const inForm = (S, code) => S.ui.evaluate(code => NB.call('jobEval', { code }), code); // Firefox keeps the filler apart from the page
 (async () => {
   const S = await start({ store: { v: 1, lang: 'en', aiOk: false, me: ME, apps: [], links: JOBS, answers: {}, practiceDone: true, goalAsked: true, jobs: { at: Date.now(), list: [], src: {} } }, pages: PAGES, shots: process.argv[2] });
   const r = await S.ui.evaluate(() => {
@@ -55,7 +56,7 @@ const JOBS = [1, 2, 3, 4, 5, 6].map(n => J(n, n === 3 || n === 4 ? ONE : 'We nee
   await S.tap('as one file'); await S.sleep(300); await open(5); check('the person can turn it on', await picked('f') === (await app(5)).both, await picked('f')); await close();
 
   await make(6); await open(6); const v = await J2(() => [document.getElementById('box').value, document.getElementById('c').value]); check('a small box: cut and said', v[0].length <= 600 && v[0].length > 400 && /^Dear/.test(v[0]), v[0].length); check('a box for the CV alone', /^Amina Sani/.test(v[1]) && !/Dear Hiring/.test(v[1]), v[1].slice(0, 80));
-  const c = await J2(() => { const o = []; for (let i = 0; i < 4; i++) { const n = __nemi.next(); if (n) o.push(n.note); } return o; }); check('the note is on the question', c.some(x => /too small/.test(x)), c); await close();
+  const c = []; for (let i = 0; i < 4; i++) { const n = await inForm(S, '__nemi.next()'); if (n) c.push(n.note); } check('the note is on the question', c.some(x => /too small/.test(x)), c); await close();
 
   // their own CV file: a PDF is joined, a locked or Word one is not
   await make(7); const own = Buffer.from(await S.ui.evaluate(() => { const d = new jspdf.jsPDF(); d.text('MY OWN CV PAPER', 20, 20); return d.output('datauristring').split(',')[1]; }), 'base64'); S.files['mine.pdf'] = own; S.files['mine.docx'] = Buffer.from('PK'); S.files['bad.pdf'] = Buffer.from('%PDF-1.4 broken');
@@ -69,6 +70,6 @@ const JOBS = [1, 2, 3, 4, 5, 6].map(n => J(n, n === 3 || n === 4 ? ONE : 'We nee
   A.files['cv.pdf'] = own; A.files['Amina-Sani-Letter-E.pdf'] = own; await A.ui.evaluate(() => { go('ready', { id: 'a1' }); }).catch(() => {});
   if (!/are ready/.test(await A.text())) { await A.tap('Applied', true); await A.ui.evaluate(() => document.querySelector('.card button').click()); await A.sleep(300); }
   await A.ui.evaluate(() => { const b = document.querySelector('.foot .btn'); if (b) b.click(); }); await A.until(() => A.bar && /answers filled/.test(A.bar.title), 'AI fill', 20000);
-  const w = await A.jobPage().evaluate(() => [document.getElementById('towns').value, document.getElementById('box').value, __nemi.next().note]); check('AI: a copied example is not written on the form', w[0] === '' && /towns/.test(asked), w); check('AI: the box for both is filled without it, also for a job prepared before this version', /CURRICULUM VITAE/.test(w[1]) && !/paste the applicant/.test(asked), w[1].slice(0, 200)); check('AI: the person is told to write it', /own answer/.test(w[2]), w[2]); await A.stop();
+  const w = await A.jobPage().evaluate(() => [document.getElementById('towns').value, document.getElementById('box').value]); w.push((await inForm(A, '__nemi.next()')).note); check('AI: a copied example is not written on the form', w[0] === '' && /towns/.test(asked), w); check('AI: the box for both is filled without it, also for a job prepared before this version', /CURRICULUM VITAE/.test(w[1]) && !/paste the applicant/.test(asked), w[1].slice(0, 200)); check('AI: the person is told to write it', /own answer/.test(w[2]), w[2]); await A.stop();
   check('nothing was sent', !sent); check('no errors', !S.errors.length, S.errors); await S.stop();
 })().catch(e => { console.log('FAIL ' + e.message + '\n' + (e.stack || '').split('\n').slice(-3).join('\n')); process.exit(1); });
