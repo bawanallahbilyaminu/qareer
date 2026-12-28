@@ -1,5 +1,15 @@
 # What is new
 
+## 1.3.0
+- Job alerts. Once a day Qareer can look for new jobs that fit you and tell you with a notification. It also reminds you of jobs about to close, of your interviews, and when an employer has been silent for a week. It is off until you turn it on.
+- Save a job for later. Saved jobs have their own list in **Jobs**.
+- **Applied** shows what happened to each job: no answer, interview with its day and time, job offer, or no. After a week with no answer, Qareer writes a polite message that you can change and send.
+- Interview practice. Likely questions for the job, how to answer them from your own CV, and advice on your answer. A simple version works without AI.
+- Compare an advert with your details. See what you have and what is missing, and add what is true. It can then go in your CV and letter.
+- Searching is faster on slow phones.
+- Making a CV and letter again no longer loses the first one when the AI is busy.
+- Removing an application asks first.
+
 ## 1.2.1
 - Forms that ask you to paste your CV and cover letter in one box now get both. Before, only the letter was pasted. A box for the CV alone is filled too.
 - The CV and cover letter as one PDF. Qareer makes it and uses it when a form or an advert asks for one file, on forms and in emails. You can also turn it on yourself, read it first, and save a copy.

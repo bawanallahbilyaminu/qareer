@@ -8,7 +8,22 @@
 6. **Get help with an answer.** Tap a question, type a few words in English or Hausa, then press the orange button.
 7. **Check everything and press Submit yourself.** Qareer never presses it for you.
 
+## After you apply
+
+- **Applied** lists every job you prepared. Tap **What happened?** when you hear from the employer. If they invite you, put in the day and time.
+- After a week with no answer, tap **Write a follow-up**. Read the message, change it, and send it from your own email app.
+- Tap **Practise for the interview** to see questions they may ask. Say your answer out loud, then type it. With an AI connected, you get advice on it.
+
+## Job alerts and saved jobs
+
+- On a job, tap **Save this job for later**. You find it under **Saved** in **Jobs**.
+- Turn on **Job alerts** in **My details**. Once a day, between 7 in the morning and 9 at night, Qareer looks for new jobs that fit you. It also reminds you of jobs about to close and of your interviews.
+- Some phones stop apps in the background to save battery. If no alerts come, open your phone's battery settings for Qareer and allow it to run in the background.
+- If you do not open Qareer for a month, it stops looking for new jobs until you open it again.
+
 ## Good to know
+
+- Before you apply, tap **Compare the advert with my details**. If something is missing but true, add it there, and it can go in your CV.
 
 - Some employers want your CV and cover letter in one file. Qareer turns on **Send the CV and letter as one file** when the advert says so. You can also turn it on yourself, on the page where your CV and letter are ready.
 - Some employers say they do not want AI answers. Qareer tells you when it sees this. Treat the AI's text as a draft and rewrite it in your own words.

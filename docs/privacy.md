@@ -4,8 +4,8 @@ There is no Qareer account, and we never receive your details. Your details, CV,
 
 ## What leaves your phone
 
-- **To the AI service you connect:** the text of your CV, your school and work history, your skills, the job advert and the form questions. The app first takes out the names of your referees, your name, phone number, email, address, date of birth and NIN. The request goes straight from your phone to that service, with your own key.
-- **To job websites:** requests for public job lists, like any browser.
+- **To the AI service you connect:** the text of your CV, your school and work history, your skills, the job advert, the form questions, and the interview answers you ask it to check. The app first takes out the names of your referees, your name, phone number, email, address, date of birth and NIN. The request goes straight from your phone to that service, with your own key.
+- **To job websites:** requests for public job lists, like any browser. If you turn on job alerts, Qareer also does this once a day while it is closed. See [Job alerts](#job-alerts).
 - **To GitHub, once a day:** a question whether a newer version of Qareer is out. It holds nothing about you.
 - **To us, once a day, from version 1.2.0:** that the app was opened, so that we know how many phones use it. See [Counting phones](#counting-phones).
 - **To an employer:** only what is on the form or email that you send yourself. Some forms save or upload as you fill them, before you press Submit.
@@ -15,6 +15,12 @@ There is no Qareer account, and we never receive your details. Your details, CV,
 A key is kept in your phone's secure storage. It is sent only to the service it belongs to, and it is not in your backup file. You can remove it in **My details**, **Your AI**.
 
 Each AI service has its own rules. Google and Mistral may use what free users send to improve their AI. Anthropic [normally deletes API data within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data.).
+
+## Job alerts
+
+From version 1.3.0 you can turn on job alerts. They are off until you do. Your phone then reads a few pages of the public job lists once a day and compares them with your details on the phone itself. Nothing about you is sent, no AI is used, and there is no server of ours in between. The notifications are made on your phone. They can show a job's title on your lock screen, which you can hide in your phone's settings.
+
+Android asks you to allow notifications. Qareer also asks to start its daily look again after the phone restarts. To stop it, switch off **Job alerts** in **My details**.
 
 ## Deleting your data
 

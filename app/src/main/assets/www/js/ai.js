@@ -288,6 +288,7 @@
   var S = { type: 'string' }, L = { type: 'array', items: S };
   function O(p) { return { type: 'object', properties: p, required: Object.keys(p) }; }
 
+  var HOOK = ' (spelled with \u0253, \u0257 and \u0199)';
   function jobText(job, me) { return JSON.stringify(deep({ title: job.title, organisation: job.org, place: job.where, advert: String(job.text || job.brief || '').slice(0, 7000) }, me)); }
 
   window.AI = {
@@ -401,7 +402,7 @@
     // Goes through the advert and says for each thing it asks for whether the person's details show it.
     needs: async function (job, me) {
       var f = facts(me, true, true), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
-        + '\n\nList what the advert asks of the person who gets the job: certificate, years, skills, tools, languages, licence, place. 4 to 9 things, the most important first. Leave out tasks, benefits and how to apply. Do not list anything the advert does not ask for.\n- need: what is asked, under 9 simple words' + (ha ? ', in Hausa' : '') + '.\n- have: "yes" when PERSON clearly shows it, "part" when PERSON shows something close to it, "no" when PERSON does not show it. Do not guess in their favour.\n- proof: for yes and part, the fact in PERSON that shows it, under 14 words, speaking to the person as "you"' + (ha ? ', in Hausa' : '') + '. For "no", empty.\n- skill: when it is a skill or tool a person could list on a CV, its short name in English, such as "SPSS". Else empty.\n- must: true when the advert says it is required, false when it only helps.',
+        + '\n\nList what the advert asks of the person who gets the job: certificate, years, skills, tools, languages, licence, place. 4 to 9 things, the most important first. Leave out tasks, benefits and how to apply. Do not list anything the advert does not ask for.\n- need: what is asked, under 9 simple words' + (ha ? ', in Hausa' + HOOK : '') + '.\n- have: "yes" when PERSON clearly shows it, "part" when PERSON shows something close to it, "no" when PERSON does not show it. Do not guess in their favour.\n- proof: for yes and part, the fact in PERSON that shows it, under 14 words, speaking to the person as "you"' + (ha ? ', in Hausa' + HOOK : '') + '. For "no", empty.\n- skill: when it is a skill or tool a person could list on a CV, its short name in English, such as "SPSS". Else empty.\n- must: true when the advert says it is required, false when it only helps.',
         O({ needs: { type: 'array', items: O({ need: S, have: S, proof: S, skill: S, must: { type: 'boolean' } }) } }));
       var l = (Array.isArray(r.needs) ? r.needs : []).map(function (x) {
         var have = /^(yes|part|no)$/.test(x.have) ? x.have : 'no', proof = have === 'no' ? '' : honest(str(x.proof), f + ' ' + jobText(job, me));
@@ -413,7 +414,7 @@
     // Questions an interviewer is likely to ask this person for this job.
     questions: async function (job, me) {
       var f = facts(me, true, 'cv'), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
-        + '\n\nThe person is preparing for an interview for JOB. Give the 7 questions they are most likely to be asked, in the order an interviewer in Nigeria would ask them: first an opening question about themselves, then why this job, then 3 about the tasks and tools in the advert, then 1 about something the advert asks for that PERSON does not show, then 1 about a difficult situation at work.\n- q: the question in simple English, one sentence, the way an interviewer says it.\n- tip: how to answer well, under 30 simple words' + (ha ? ', in Hausa' : '') + ', speaking to the person as "you". Name the fact in PERSON they should use. When PERSON has none, say honestly how to answer without it. Never invent a fact.',
+        + '\n\nThe person is preparing for an interview for JOB. Give the 7 questions they are most likely to be asked, in the order an interviewer in Nigeria would ask them: first an opening question about themselves, then why this job, then 3 about the tasks and tools in the advert, then 1 about something the advert asks for that PERSON does not show, then 1 about a difficult situation at work.\n- q: the question in simple English, one sentence, the way an interviewer says it.\n- tip: how to answer well, under 30 simple words' + (ha ? ', in Hausa' + HOOK : '') + ', speaking to the person as "you". Name the fact in PERSON they should use. When PERSON has none, say honestly how to answer without it. Never invent a fact.',
         O({ questions: { type: 'array', items: O({ q: S, tip: S }) } }));
       var l = (Array.isArray(r.questions) ? r.questions : []).map(function (x) { return { q: plain(str(x.q)).slice(0, 240), tip: honest(str(x.tip), f + ' ' + jobText(job, me)).slice(0, 320) }; }).filter(function (x) { return x.q; }).slice(0, 9);
       if (l.length < 3) throw AiError('empty', 'too few questions');
@@ -422,7 +423,7 @@
     // Says what is good in one practice answer and how to make it better, with only what the person said or did.
     mark: async function (q, answer, job, me) {
       var f = facts(me, true, 'cv'), a = scrub(answer, me), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me) + '\n\nINTERVIEW QUESTION:\n' + JSON.stringify(q) + '\n\nTHEIR ANSWER (may be in Hausa or Pidgin, or badly spelled):\n' + JSON.stringify(a)
-        + '\n\nHelp them the way a kind, honest friend who hires people would. Judge what they say, not their spelling: they will speak.\n- good: one thing that is good in THEIR ANSWER, one short sentence' + (ha ? ' in Hausa' : '') + '. If nothing is good, say what the question is really asking.\n- fix: the one change that would help most, one or two short sentences' + (ha ? ' in Hausa' : '') + '.\n- better: their answer said better, in the first person, in simple spoken English, 40 to 90 words. Use only facts in THEIR ANSWER and PERSON. When a fact is missing, put a short choice for them in square brackets.',
+        + '\n\nHelp them the way a kind, honest friend who hires people would. Judge what they say, not their spelling: they will speak.\n- good: one thing that is good in THEIR ANSWER, one short sentence' + (ha ? ' in Hausa' + HOOK : '') + '. If nothing is good, say what the question is really asking.\n- fix: the one change that would help most, one or two short sentences' + (ha ? ' in Hausa' + HOOK : '') + '.\n- better: their answer said better, in the first person, in simple spoken English, 40 to 90 words. Use only facts in THEIR ANSWER and PERSON. When a fact is missing, put a short choice for them in square brackets.',
         O({ good: S, fix: S, better: S }));
       var own = f + ' ' + jobText(job, me) + ' ' + q + ' ' + a, x = { good: plain(str(r.good)).slice(0, 300), fix: plain(str(r.fix)).slice(0, 400), better: honest(str(r.better), own) };
       if (!x.fix && !x.better) throw AiError('empty', 'no advice');

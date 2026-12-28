@@ -82,6 +82,13 @@
       + (j.salary ? '<div class="o strong">' + h(j.salary) + '</div>' : '') + (j._good && pick(j) ? '<div class="o why">' + h(pick(j).why) + '</div>' : '') + '<div class="f"><b>' + h(j.sample ? how(j) : srcName(j)) + '</b><span>' + h(j.closes ? t('closes', nice(j.closes)) : j.date ? t('posted', nice(j.date)) : '') + '</span></div></button>';
   }
   function pick(j) { return (D().picks || {})[j.id]; }
+  // The words of a job that a search looks at. Worked out once for each job, so that typing stays quick on a slow phone.
+  var known = {};
+  function words(j) {
+    var all = [j.title, j.org, j.where, (j.states || []).join(' '), j.brief || '', j.salary].join(' '), k = known[j.id];
+    if (!k || k[0] !== all) k = known[j.id] = [all, ' ' + Match.norm(all)];
+    return k[1];
+  }
   function visible() {
     var me = D().me, near = seen(), q = Match.norm(query).split(' ').filter(Boolean);
     if (filter === 'kept') return (D().saved || []).map(function (j) { j._good = false; return j; }).sort(function (a, b) { return (a.closes || '9') < (b.closes || '9') ? -1 : 1; }).filter(function (j) { return q.every(function (w) { return (' ' + Match.norm([j.title, j.org, j.where].join(' '))).indexOf(' ' + w) >= 0; }); });
@@ -102,7 +109,7 @@
       if (filter === 'near' && (j.states || []).indexOf(near) < 0) return false;
       if (filter === 'remote' && !j.remote) return false;
       if (!q.length) return true;
-      var x = ' ' + Match.norm([j.title, j.org, j.where, (j.states || []).join(' '), j.brief || '', j.salary].join(' '));
+      var x = words(j);
       return q.every(function (w) { return x.indexOf(' ' + w) >= 0; });
     });
   }
