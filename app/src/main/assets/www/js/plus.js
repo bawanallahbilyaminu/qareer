@@ -18,7 +18,7 @@ window.Plus = function (u) {
   function askWhen(app) {
     var w = app.when || '';
     u.openSheet('<h2>' + h(t('wh_t')) + '</h2><p class="grey" style="margin-top:4px">' + h(t('wh_s')) + '</p><div class="two"><label class="fld">' + h(t('wh_day')) + '<input class="in" type="date" id="wd" min="' + (w && w < Jobs.iso(new Date()) ? '' : Jobs.iso(new Date())) + '" value="' + h(w.slice(0, 10)) + '"></label><label class="fld">' + h(t('wh_time')) + '<input class="in" type="time" id="wt" value="' + h(w.slice(11, 16)) + '"></label></div><div style="margin-top:18px">'
-      + btn(t('save'), function () { var d = el('wd').value, c = el('wt').value; app.status = 'talk'; if (d) app.when = d + (c ? 'T' + c : ''); else delete app.when; Store.save(); u.closeSheet(); u.draw(true); offer('al_talk'); }) + btn(t('wh_later'), function () { setStatus(app, 'talk'); u.closeSheet(); u.draw(true); }, 'plain') + '</div>');
+      + btn(t('save'), function () { var d = el('wd').value, c = el('wt').value; app.status = 'talk'; delete app.chased; if (d) app.when = d + (c ? 'T' + c : ''); else delete app.when; Store.save(); u.closeSheet(); u.draw(true); offer('al_talk'); }) + btn(t('wh_later'), function () { setStatus(app, 'talk'); u.closeSheet(); u.draw(true); }, 'plain') + '</div>');
   }
   var ORDER = ['talk', 'late', 'ready', 'wait', 'offer', 'no'];
   function appCard(app) {

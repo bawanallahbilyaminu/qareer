@@ -6,7 +6,7 @@ const store = o => Object.assign({ v: 1, lang: 'en', aiOk: true, ais: ['google']
 const ago = n => Date.now() - n * H, app = (n, o, j) => Object.assign({ id: 'a' + n, state: 'sent', sent: day(-2), job: J(n, j) }, o);
 // Runs the look at a set hour of the day, so the test does not depend on when it is run.
 async function look(o) {
-  let asked = []; const S = await start({ path: 'blank.html', store: o.store, found: o.found, pages: {}, jobs: u => { asked.push(u); if (o.net === false) throw new Error('offline'); return /myjobmag/.test(u) ? '<html><body><ul>' + (o.list || []).join('') + '</ul></body></html>' : ''; } });
+  let asked = []; const S = await start({ path: 'blank.html', store: o.store, found: o.found, pages: { 'https://app.qareer.invalid/blank.html': '<html></html>' }, jobs: u => { asked.push(u); if (o.net === false) throw new Error('offline'); return /myjobmag/.test(u) ? '<html><body><ul>' + (o.list || []).join('') + '</ul></body></html>' : ''; } });
   await S.ui.goto('https://app.qareer.invalid/alerts.html'); S.found = o.found || null; S.notes.length = 0; asked.length = 0;
   const before = JSON.stringify(S.store);
   const l = await S.ui.evaluate(async h => { const w = new Date(); w.setHours(h, 5, 0, 0); return Look.run(w); }, o.hour === undefined ? 12 : o.hour);
