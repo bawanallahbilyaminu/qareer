@@ -218,7 +218,7 @@
     job: function (a) {
       var j = a.job, f = fit(j), sc = scam(j), n = j.closes ? daysTo(j.closes) : null, app = appFor(j), many = j.subs && j.subs.length;
       var o = '<div class="screen white">' + head(t('job')) + '<div class="body">' + (j.sample ? '<div class="tag">' + h(t('practice')) + '</div>' : '') + '<h1>' + h(j.title) + '</h1><p class="grey" style="margin-top:6px;font-size:17px">' + h([j.org, j.where].filter(Boolean).join(', ')) + '</p>' + (j.salary ? '<p class="strong" style="margin-top:4px">' + h(j.salary) + '</p>' : '');
-      o += '<div class="hero"><div class="big">' + h(t(f ? f.title : 'fit_unknown')) + '</div>' + (n !== null ? '<div style="margin-top:4px">' + h(t('closes', nice(j.closes)) + ', ' + (n > 0 ? t('days_left', n) : t('last_day')).toLowerCase()) + '</div>' : '') + '</div>';
+      o += '<div class="hero"><div class="big">' + h(t(f ? f.title : 'fit_unknown')) + '</div>' + (n !== null ? '<div style="margin-top:4px">' + h(t('closes', nice(j.closes)) + ', ' + (n > 0 ? t(n === 1 ? 'days_left1' : 'days_left', n) : t('last_day')).toLowerCase()) + '</div>' : '') + '</div>';
       o += X.keepBtn(j);
       if (a.loading) o += '<p class="grey" role="status">' + h(t('b_loading')) + '</p>';
       if (a.err) o += '<div class="warn">' + h(t('not_opened')) + '</div>';
