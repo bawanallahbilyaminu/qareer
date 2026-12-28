@@ -9,6 +9,10 @@ repositories {
     }
 }
 
+// -Plight: a small version (about 1.5 MB) for people with little data. It has no browser of its own, so job pages open in the
+// phone's web view, and a few sites that check for a person do not work in it. One file for all phones.
+def light = project.hasProperty('light')
+
 android {
     namespace 'ng.com.halalnumeriq.qareer'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -20,6 +24,7 @@ android {
         targetSdk 36
         versionCode 18
         versionName '1.3.0'
+        buildConfigField 'boolean', 'LIGHT', String.valueOf(light)
     }
     // The signing key is never in this repository. Put your own in signing.properties
     // (storeFile, storePassword, keyAlias, keyPassword); without it the standard debug key is used.
@@ -52,6 +57,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    sourceSets.main.java.srcDir(light ? 'src/light/java' : 'src/browser/java')
+    buildFeatures { buildConfig = true }
     // The bridge test page runs only on a computer.
     androidResources { ignoreAssetsPattern '!.git:!*.map' }
     // Compressed in the APK: a much smaller download, unpacked when it is installed.
@@ -60,5 +67,5 @@ android {
 
 dependencies {
     // The browser inside the app: Mozilla's engine, MPL 2.0 (see assets/www/vendor/geckoview-LICENSE.txt).
-    implementation 'org.mozilla.geckoview:geckoview:162.0.20261218144139'
+    if (!light) implementation 'org.mozilla.geckoview:geckoview:162.0.20261218144139'
 }

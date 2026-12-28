@@ -10,4 +10,5 @@ const { start, check, ME } = require('./harness');
   // The message about job websites follows the language when it is switched.
   S = await start({ store: store({ jobs: { at: 0, list: [], src: {} } }), version: '1.0.0' }); await S.until(async () => /Could not reach the job websites/.test(await S.text()), 'no net'); await S.ui.click('button.lang'); await S.sleep(200);
   { const x = await S.text(); check('the no internet message is in Hausa after switching', /Ba a samu shiga shafukan ayyuka ba/.test(x) && !/Could not reach/.test(x), x.slice(0, 300)); } await S.stop();
+  const L = await start({ store: store(), version: '1.0.0', arm64: true, light: true, newest: () => rel('v1.10.0') }); await L.until(async () => /Version 1\.10\.0 is ready/.test(await L.text()), 'card'); await L.tap('Version 1.10.0 is ready'); check('the small version stays small', /\/Qareer-light\.apk$/.test(L.opened[0]), L.opened); await L.stop();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

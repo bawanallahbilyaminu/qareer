@@ -7,6 +7,7 @@
 - Interview practice. Likely questions for the job, how to answer them from your own CV, and advice on your answer. A simple version works without AI.
 - Compare an advert with your details. See what you have and what is missing, and add what is true. It can then go in your CV and letter.
 - Searching is faster on slow phones.
+- A small version, `Qareer-light.apk`, of less than 2 MB for people with little data. It uses the phone's own browser parts for job forms, so a few job sites that check for a person open in your browser instead.
 - Making a CV and letter again no longer loses the first one when the AI is busy.
 - Removing an application asks first.
 

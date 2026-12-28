@@ -1,6 +1,6 @@
 // Our screens. Text from job websites is always escaped with h() before it is shown.
 (function () {
-  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '', arm64 = false;
+  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '', arm64 = false, light = false;
   var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '', ownBrowser = false;
   var D = function () { return Store.d; };
 
@@ -757,7 +757,7 @@
       D().update = { at: Date.now(), v: v }; Store.save(); if (update() && is('jobs')) draw(true); return true;
     } catch (e) { return false; } // no internet: next time
   }
-  function getNew() { return NB.call('openUrl', { url: REPO + '/releases/latest/download/' + (arm64 ? 'Qareer-arm64.apk' : 'Qareer.apk') }); }
+  function getNew() { return NB.call('openUrl', { url: REPO + '/releases/latest/download/' + (light ? 'Qareer-light.apk' : arm64 ? 'Qareer-arm64.apk' : 'Qareer.apk') }); }
 
   // ---------- how many phones use Qareer ----------
   // Once a day at most, and only after the notice on the jobs screen was shown. The phone works out by itself whether it is
@@ -805,7 +805,7 @@
     await Store.load();
     home('jobs');
     await X.takeFound(); D().openAt = Date.now(); Store.save(); list();
-    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || ''; arm64 = !!r.arm64;
+    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || ''; arm64 = !!r.arm64; light = !!r.light;
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail); else if (r.go) follow(r.go);

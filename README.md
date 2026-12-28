@@ -25,6 +25,7 @@ You need JDK 21 and the Android SDK (platform 37.2, build tools 37.0.0). Set `sd
 
 ```
 ./gradlew assembleRelease
+./gradlew assembleRelease -Plight   # the small version, with no browser of its own
 ```
 
 Without a signing key the APK is signed with the standard debug key. To use your own, create `signing.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
