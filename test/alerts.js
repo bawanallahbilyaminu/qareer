@@ -1,0 +1,32 @@
+// The daily look while the app is closed (alerts.html): what it says, once, at a good hour, and that it changes nothing of the person's.
+const { start, check, ME } = require('./harness'), H = 3600000, day = n => { const d = new Date(Date.now() + n * 24 * H); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+const li = (id, t, org) => `<li class="job-list-li"><ul><li class="job-info"><ul><li class="mag-b"><h2><a href="/job/${id}">${t} at ${org}</a></h2></li><li class="job-desc">Visits homes and writes reports in Kano</li><li class="job-item"><ul><li id="job-date">${new Date().toDateString().slice(4, 10).replace(/(\w+) (\d+)/, '$2 $1')}</li></ul></li></ul></li></ul></li>`;
+const J = (n, o) => Object.assign({ id: 'myjobmag:/job/' + n, src: 'myjobmag', title: 'Field Officer ' + n, org: 'Example ' + n, where: 'Kano', states: ['Kano'], date: day(-1), url: 'https://www.myjobmag.com/job/' + n }, o || {});
+const store = o => Object.assign({ v: 1, lang: 'en', aiOk: true, ais: ['google'], me: ME, apps: [], links: [], answers: {}, alerts: { on: true, asked: true }, openAt: Date.now() - H, jobs: { at: Date.now() - 30 * H, list: [J('old')], src: {} } }, o || {});
+const ago = n => Date.now() - n * H, app = (n, o, j) => Object.assign({ id: 'a' + n, state: 'sent', sent: day(-2), job: J(n, j) }, o);
+// Runs the look at a set hour of the day, so the test does not depend on when it is run.
+async function look(o) {
+  let asked = []; const S = await start({ path: 'blank.html', store: o.store, found: o.found, pages: {}, jobs: u => { asked.push(u); if (o.net === false) throw new Error('offline'); return /myjobmag/.test(u) ? '<html><body><ul>' + (o.list || []).join('') + '</ul></body></html>' : ''; } });
+  await S.ui.goto('https://app.qareer.invalid/alerts.html'); S.found = o.found || null; S.notes.length = 0; asked.length = 0;
+  const before = JSON.stringify(S.store);
+  const l = await S.ui.evaluate(async h => { const w = new Date(); w.setHours(h, 5, 0, 0); return Look.run(w); }, o.hour === undefined ? 12 : o.hour);
+  const r = { l, asked, found: S.found, same: before === JSON.stringify(S.store), ai: S.ai.length, errors: S.errors }; await S.stop(); return r;
+}
+(async () => {
+  const list = [li('new1', 'Field Officer', 'Savannah Aid'), li('new2', 'Chief Pilot', 'Sky Air'), li('old', 'Field Officer old', 'Example old')];
+  const [a, night, off, away, offline, soon, many, late, first] = await Promise.all([
+    look({ store: store(), list }), look({ store: store(), list, hour: 22 }), look({ store: store({ alerts: { on: false } }), list }), look({ store: store({ openAt: ago(24 * 40) }), list }), look({ store: store({ saved: [J('s', { closes: day(1) })] }), net: false }),
+    look({ store: store({ lang: 'ha', apps: [app(1, { state: 'ready', sent: undefined }, { closes: day(0) })] }), net: false }), look({ store: store({ saved: [J('s', { closes: day(2) }), J('far', { closes: day(9) })], apps: [app(2, { status: 'talk', when: day(1) + 'T10:00' }), app(3, { sent: day(-8) }), app(4, { sent: day(-8), chased: day(-1) }), app(5, { sent: day(-60) })] }), net: false }),
+    look({ store: store({ apps: [app(3, { sent: day(-8) })] }), net: false }), look({ store: store({ jobs: { at: 0, list: [], src: {} } }), list })]);
+  check('one new job that fits: its name, and it opens that job', a.l.length === 1 && a.l[0].title === 'A new job fits you' && /Field Officer, Savannah Aid/.test(a.l[0].text) && /^job:.*new1/.test(a.l[0].go) && !/Pilot|old/.test(a.l[0].text), a.l);
+  check('few pages are read', a.asked.filter(u => /myjobmag/.test(u)).length <= 6 && a.asked.length <= 16, a.asked); check('the data of the person is not touched, no AI is asked', a.same && a.ai === 0); check('the new list is kept for the app', a.found.jobs.list.some(j => /new1/.test(j.id)) && a.found.at > 0, a.found && a.found.at);
+  const again = await look({ store: store(), list, found: Object.assign({}, a.found, { at: ago(30) }) }), same = await look({ store: store(), list, found: a.found }); check('the same job is not told twice', !again.l.length, again.l); check('at most once a day', !same.asked.length && !same.l.length, same.asked);
+  check('quiet at night', !night.l.length && !night.asked.length); check('off means off', !off.l.length && !off.asked.length); check('stops after a month without opening the app', !away.asked.length && !away.l.length, away.asked);
+  check('reminders work without internet', offline.l.length === 1 && offline.l[0].title === 'Closes tomorrow' && offline.l[0].text === 'Field Officer s' && offline.l[0].go === 'job:myjobmag:/job/s', offline.l); check('Hausa', soon.l.length === 1 && soon.l[0].title === 'Zai rufe yau' && soon.l[0].go === 'app:a1', soon.l);
+  check('several reminders in one', many.l.length === 1 && many.l[0].title === '3 reminders about your jobs' && /Interview: Field Officer 2\n?/.test(many.l[0].text) && /No answer yet: Field Officer 3/.test(many.l[0].text) && /Closing: Field Officer s/.test(many.l[0].text) && !/far|Officer [45]/.test(many.l[0].text), many.l);
+  check('a week and no answer', late.l[0] && late.l[0].title === '8 days and no answer', late.l); const twice = await look({ store: store({ apps: [app(3, { sent: day(-8) })] }), net: false, found: late.found }); check('said once', !twice.l.length, twice.l); check('an empty list is not all "new"', !first.l.length && first.asked.length > 0, first.l);
+  check('no errors', ![a, night, off, soon, many].some(x => x.errors.length), a.errors);
+  // The page as the phone runs it, and the app taking over what was found.
+  const P = await start({ path: 'alerts.html', store: store({ saved: [J('s', { closes: day(0) })] }), jobs: () => { throw new Error('offline'); } }); await P.until(() => P.finished, 'finished'); const h = new Date().getHours(); check('says when it is finished', P.finished && P.notes.length === (h >= 7 && h < 21 ? 1 : 0), P.notes); await P.stop();
+  const Q = await start({ path: 'index.html', store: store(), found: { at: Date.now(), said: {}, jobs: Object.assign({}, a.found.jobs, { at: Date.now() }) }, go: a.l[0] && a.l[0].go }); await Q.until(async () => /Savannah Aid/.test(await Q.text()) && /Prepare my application/.test(await Q.text()), 'opened from the notification'); check('tapping it opens the job that was found', true); check('the look is still planned', Q.calls.includes('alerts true quiet'), Q.calls); await Q.stop();
+})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

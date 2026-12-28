@@ -125,3 +125,5 @@ textarea.in{min-height:120px;line-height:1.45}
 .acts{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
 .acts .link{margin-right:12px}
 .card .btn.second{min-height:50px}
+.soft .btn.second{background:#fff}
+#fm{min-height:46vh}
