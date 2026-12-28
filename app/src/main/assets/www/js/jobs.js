@@ -192,7 +192,7 @@
           if (!id) return null;
           var place = r.text.match(/(?:located|positions? (?:below |are |is )?(?:located )?|based|duty station)[^.]*?\bin\b\s+([^.:]{3,140})/i);
           return make({ id: 'hnj:' + id, src: 'hotnigerianjobs', title: t[0], org: t[1], where: place ? clean(place[1]) : '', states: Places.inText(place ? place[1] : r.text),
-            date: r.date, salary: sal ? clean(sal[1]).slice(0, 60) : '', brief: clean(r.text), url: r.link });
+            date: r.date, salary: sal ? clean(sal[1]).slice(0, 60) : '', brief: years(clean(r.text)), url: r.link });
         }).filter(Boolean);
       },
       open: async function (j) { return SOURCES.hotnigerianjobs.parseJob(await get(j.url), j); },
@@ -318,18 +318,34 @@
   }
   var RANK = ['ngojobsite', 'greenhouse', 'myjobmag', 'hotnigerianjobs', 'jobicy'], MOST = { myjobmag: 900, hotnigerianjobs: 500, ngojobsite: 250 };
   function plain(x) { return String(x || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(limited|ltd|plc|nigeria|company|the|and)\b/g, ' ').replace(/ +/g, ' ').trim(); }
+  // The same firm written in two ways: every word of the shorter name is in the longer one.
+  function firm(a, b) {
+    function w(x) { return plain(x.replace(/\d+ (openings?|positions?)/ig, ' ')).split(' ').filter(function (y) { return y.length > 1; }).map(function (y) { return y.slice(0, 5); }); }
+    a = w(a); b = w(b); if (a.length > b.length) { var c = a; a = b; b = c; }
+    return a.length > 1 && a.every(function (x) { return b.indexOf(x) >= 0; });
+  }
+  // One job site loses the dash in "3\u20135 years" and writes "35 years". Nobody asks for that.
+  function years(s) {
+    return String(s || '').replace(/(\b(?:at least|minimum(?: of)?|over|than|up to)\s+)?\b(\d{2,3}) ?(?=years?\b|yrs\b)/ig, function (all, before, n) {
+      var a = n.length === 3 ? [n[0], n.slice(1)] : [n[0], n[1]], low = +a[0], high = +a[1], ok = low && low < high && high - low <= 5;
+      if (n.length === 2 && +n < 23 && (before || +n > 13)) ok = false;
+      return ok ? (before || '') + low + '-' + high + ' ' : all;
+    });
+  }
   function tidy(st) {
-    var seen = {}, count = {}, today = iso(new Date()), old = iso(new Date(Date.now() - KEEP * 86400000)), me = Store.d.me, near = [Store.d.seeState, me.stateHome].concat((st.look || []).map(function (x) { return x.st; })).filter(Boolean);
+    var seen = {}, titles = {}, count = {}, today = iso(new Date()), old = iso(new Date(Date.now() - KEEP * 86400000)), me = Store.d.me, near = [Store.d.seeState, me.stateHome].concat((st.look || []).map(function (x) { return x.st; })).filter(Boolean);
     function newest(a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.src === 'jobicy' ? 1 : 0) - (b.src === 'jobicy' ? 1 : 0); }
     // Many sites carry the same advert. Keep one, from the site that gives the most help.
     var l = st.list.sort(function (a, b) { return (b.opened ? 1 : 0) - (a.opened ? 1 : 0) || RANK.indexOf(a.src) - RANK.indexOf(b.src); }).filter(function (j) {
       if ((j.closes && j.closes < today) || !(SOURCES[j.src] || {}).whole && !j.closes && j.date && j.date < old) return false;
       var same = j.org && !/recruitment|positions/i.test(j.title) ? plain(j.title) + '|' + plain(j.org) + '|' + (j.src === 'greenhouse' || j.src === 'jobicy' ? j.id : '') : j.id;
+      var name = plain(j.title), twin = same === j.id || j.src === 'greenhouse' || j.src === 'jobicy' ? null : (titles[name] || []).filter(function (o) { return (o.src !== j.src || (o.states || []).join() === (j.states || []).join()) && firm(o.org, j.org); })[0];
+      if (twin && !seen[same]) seen[same] = twin;
       if (seen[j.id] || seen[same]) { // the other site may know one more state for it
         var o = seen[same]; if (o && o.id !== j.id) (j.states || []).forEach(function (s) { o.states = o.states || []; if (o.states.indexOf(s) < 0) o.states.push(s); });
         return false;
       }
-      seen[j.id] = seen[same] = j; return true;
+      seen[j.id] = seen[same] = j; if (j.org) (titles[name] = titles[name] || []).push(j); return true;
     });
     // A phone should not hold everything. The ones in the person's state and kind of work stay before the others.
     function mine(j) { return (j.opened ? 4 : 0) + ((j.states || []).some(function (s) { return near.indexOf(s) >= 0; }) ? 2 : 0) + (Fit.role(j, me) ? 2 : 0); }
