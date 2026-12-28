@@ -57,9 +57,11 @@ import java.util.concurrent.Executors;
  * nothing here or in fill.js ever presses an employer's submit button.
  */
 public class MainActivity extends Activity {
-    private static final String UI_HOST = "app.qareer.invalid";
+    static final String UI_HOST = "app.qareer.invalid";
     private static final String PRACTICE_HOST = "practice.qareer.invalid";
-    private static final int PICK_CV = 1, PICK_FOR_PAGE = 2, SAVE_COPY = 3;
+    private static final int PICK_CV = 1, PICK_FOR_PAGE = 2, SAVE_COPY = 3, ALLOW_ALERTS = 4;
+    /** True while the person can see the app. The daily look waits then. */
+    static volatile boolean onScreen;
 
     private final ExecutorService work = Executors.newCachedThreadPool();
     private KeyStoreBox box;
@@ -76,7 +78,8 @@ public class MainActivity extends Activity {
 
     private boolean uiReady;
     private String pendingShare;
-    private int pickCall = -1, saveCall = -1;
+    private int pickCall = -1, saveCall = -1, alertCall = -1;
+    private String pendingGo;
     private String saveName;
     private JobPage.Got<Uri[]> pageChooser;
     private JSONArray pageFiles = new JSONArray();
@@ -246,17 +249,19 @@ public class MainActivity extends Activity {
         });
     }
 
-    private WebResourceResponse blocked() {
+    static WebResourceResponse blocked() {
         return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
     }
 
-    private WebResourceResponse asset(String folder, String path) {
+    private WebResourceResponse asset(String folder, String path) { return asset(this, folder, path); }
+
+    static WebResourceResponse asset(android.content.Context c, String folder, String path) {
         if (path == null || path.contains("..")) return blocked();
         String type = path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript"
                 : path.endsWith(".css") ? "text/css" : path.endsWith(".woff2") ? "font/woff2"
                 : path.endsWith(".ttf") ? "font/ttf" : "application/octet-stream";
         try {
-            InputStream in = getAssets().open(folder + path);
+            InputStream in = c.getAssets().open(folder + path);
             Map<String, String> h = new HashMap<>();
             h.put("Cache-Control", "no-store");
             return new WebResourceResponse(type, "utf-8", 200, "OK", h, in);
@@ -468,9 +473,19 @@ public class MainActivity extends Activity {
 
     // ---------- text shared from WhatsApp, a browser and so on ----------
 
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] given) {
+        if (code != ALLOW_ALERTS || alertCall < 0) return;
+        reply(alertCall, true, obj("on", Alerts.on(this)));
+        alertCall = -1;
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         takeShare(intent);
+        if (uiReady && pendingGo != null) {
+            event("go", obj("to", pendingGo));
+            pendingGo = null;
+        }
         if (uiReady && pendingShare != null) {
             event("shared", obj("text", pendingShare));
             pendingShare = null;
@@ -478,14 +493,15 @@ public class MainActivity extends Activity {
     }
 
     private void takeShare(Intent i) {
+        if (i != null && i.getStringExtra(Alerts.GO) != null) { pendingGo = i.getStringExtra(Alerts.GO); i.removeExtra(Alerts.GO); }
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if (t != null) pendingShare = t.length() > 20000 ? t.subSequence(0, 20000).toString() : t.toString();
         i.setAction(Intent.ACTION_MAIN);
     }
 
-    @Override protected void onStart() { super.onStart(); visible = true; if (stopped) reopen(); else if (job != null) job.awake(true); }
-    @Override protected void onStop() { super.onStop(); visible = false; if (job != null) job.awake(false); }
+    @Override protected void onStart() { super.onStart(); visible = onScreen = true; Alerts.clear(this); if (stopped) reopen(); else if (job != null) job.awake(true); }
+    @Override protected void onStop() { super.onStop(); visible = onScreen = false; if (job != null) job.awake(false); }
 
     @Override protected void onDestroy() {
         destroyJob();
@@ -513,11 +529,13 @@ public class MainActivity extends Activity {
             case "ready":
                 uiReady = true;
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
+                        .put("go", pendingGo == null ? JSONObject.NULL : pendingGo)
                         .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this))
                         .put("version", version())
                         .put("arm64", java.util.Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")));
-                pendingShare = null;
+                pendingShare = pendingGo = null;
                 return;
+            case "found": reply(id, true, Alerts.found(this)); return;
             case "newest": reply(id, true, Net.newest()); return;
             case "opened": // Test builds are not users.
                 reply(id, true, testBuild() ? new JSONObject().put("status", 0)
@@ -544,6 +562,7 @@ public class MainActivity extends Activity {
             case "fileDelete": reply(id, true, Docs.file(this, a.getString("name")).delete()); return;
             case "wipe": {
                 box.clear();
+                Alerts.off(this);
                 File[] all = Docs.dir(this).listFiles();
                 if (all != null) for (File f : all) f.delete();
                 new File(getFilesDir(), "data.json").delete();
@@ -605,6 +624,18 @@ public class MainActivity extends Activity {
                 reply(id, true, isWeb(u) && openOutside(u.toString()));
                 return;
             }
+            case "alerts":
+                if (!a.getBoolean("on")) { Alerts.off(this); reply(id, true, obj("on", false)); return; }
+                Alerts.channel(this, a.getString("name"));
+                if (Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(this) && !a.optBoolean("quiet")) {
+                    if (alertCall >= 0) reply(alertCall, true, obj("on", false));
+                    alertCall = id;
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, ALLOW_ALERTS);
+                } else reply(id, true, obj("on", Alerts.on(this)));
+                return;
+            case "alertSettings":
+                try { startActivity(Alerts.settings(this)); reply(id, true, true); } catch (ActivityNotFoundException e) { reply(id, true, false); }
+                return;
             case "copy":
                 ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("", a.getString("text")));
                 reply(id, true, "true");

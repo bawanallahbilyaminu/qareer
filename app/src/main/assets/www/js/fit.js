@@ -48,7 +48,34 @@
   function any(a, b) { return a.some(function (x) { return b.indexOf(x) >= 0; }); }
   function title(j) { return Match.norm(j.title + ' ' + (j.subs || []).map(function (s) { return s.title; }).join(' ')); }
 
+  function minEdu(text) {
+    var kinds = []; String(text).split(/[,;\/\n.()]| or | and /i).concat(String(text).split('\n')).forEach(function (p) { var k = Match.kindOf('qualification', p); if (k && k !== 'trade' && k !== 'primary') kinds.push(k); });
+    return kinds.sort(function (a, b) { return Match.RANK.indexOf(b) - Match.RANK.indexOf(a); })[0] || '';
+  }
+  var LANGS = ['Hausa', 'Yoruba', 'Igbo', 'Kanuri', 'Fulfulde', 'French', 'Arabic', 'Tiv', 'Pidgin'];
+  // What they have and what the advert wants that they lack, in words. null when there are no details yet.
+  function check(j) {
+    var me = Store.d.me, text = (j.title + '\n' + (j.text || j.brief || '')).replace(/how to apply[\s\S]*$/i, ''), yes = [], no = [], has = [], miss = [];
+    if (!me.first || !me.last) return null;
+    var top = Match.topEdu(me), want = minEdu(j.education || (text.match(/[^\n]*\b(degree|b\.?sc|hnd|ond|ssce|waec|bachelor|master|diploma|o'? ?level|nce)\b[^\n]*/gi) || []).join('\n'));
+    if (want) { var have = top ? Match.eduKind(top) : ''; if (have && Match.RANK.indexOf(have) <= Match.RANK.indexOf(want)) { yes.push(t('t_edu', top.qual)); has.push('edu'); } else { no.push(t('m_edu', Match.QUAL[want])); if (have) miss.push('edu'); } }
+    if (/\bnysc\b|youth service/i.test(text)) { if (me.nysc === 'done' || me.nysc === 'exempt') yes.push(t('t_nysc')); else if (me.nysc !== 'none') { no.push(t('m_nysc')); miss.push('nysc'); } }
+    if (j.states && j.states.length && !j.many) { if (j.states.indexOf(me.stateHome) >= 0) yes.push(t('t_live', me.stateHome)); else no.push(t('m_place', j.states.slice(0, 3).join(', '))); }
+    else if (j.remote) yes.push(t('t_remote'));
+    var ex = (j.experience || '').match(/(\d+)/) || text.match(/(?:at least|minimum(?: of)?|not less than|over)?\s*\(?(\d{1,2})\)?\s*(?:\+|(?:-|\u2013|to)\s*\d{1,2})?\s*(?:years?|yrs)\b[^.\n]{0,40}(?:experience|work)/i);
+    if (ex && +ex[1] <= 20) { var m = Match.months(me); if (m !== null && m >= +ex[1] * 12) { yes.push(t('t_exp')); has.push('exp'); } else { no.push(t('m_exp', ex[1])); miss.push('exp'); } }
+    var l = LANGS.filter(function (x) { return new RegExp('\\b' + x + '\\b', 'i').test(text); }), mine = (me.languages || []).join(' ').toLowerCase(), k = l.filter(function (x) { return mine.indexOf(x.toLowerCase()) >= 0; }), nk = l.filter(function (x) { return k.indexOf(x) < 0; });
+    if (k.length) yes.push(t('t_lang', k.join(', '))); if (nk.length) { no.push(t('m_lang', nk.join(', '))); miss.push('lang'); }
+    var sk = (me.skills || []).filter(function (x) { return x.length > 2 && new RegExp('(^|[^a-z])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])', 'i').test(text); }).slice(0, 4);
+    if (sk.length) yes.push(t('t_skill', sk.join(', ')));
+    var top2 = top && top.course && new RegExp('\\b' + Match.norm(top.course).replace(/[^a-z ]/g, '') + '\\b').test(Match.norm(text));
+    var role = Fit.role(j, me);
+    if (role >= 36) yes.unshift(t('t_want')); else if (role >= 18 || top2) yes.unshift(t('t_field')); else no.push(t('m_field'));
+    return { yes: yes, no: no, has: has, miss: miss, skills: sk.length, title: !no.length && yes.length ? 'fits' : yes.length >= no.length && yes.length ? 'may_fit' : 'check_fit' };
+  }
+
   window.Fit = {
+    check: check,
     KINDS: KINDS,
     related: function (j, me) { var x = ' ' + title(j); return person(me).stems.some(function (w) { return x.indexOf(' ' + w) >= 0; }); },
     // The part about the kind of work: 0 to 45.

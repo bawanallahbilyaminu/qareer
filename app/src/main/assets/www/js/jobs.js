@@ -121,7 +121,7 @@
           var age = Date.now() - (b ? b.at : 0); return age < 0 || age >= (force ? 10 * 60000 : 3 * HOUR);
         }
         // Asked again for every page: the person may pick another state, or turn the site off, meanwhile.
-        while (n < 45 && Store.d.jobs === st && !(Store.d.off || {}).myjobmag && (l = SOURCES.myjobmag.lists(Store.d.me).filter(due)).length) {
+        while (n < Jobs.most && Store.d.jobs === st && !(Store.d.off || {}).myjobmag && (l = SOURCES.myjobmag.lists(Store.d.me).filter(due)).length) {
           x = l.sort(function (a, b) { return (run[a.p] || { n: 0 }).n - (run[b.p] || { n: 0 }).n; })[0];
           var r = run[x.p] = run[x.p] || { n: 0, seen: {}, ids: [] }, was = read[x.p] || {}, fresh = 0, known = 0;
           if (n++) await wait(1500);
@@ -342,6 +342,7 @@
 
   var busy = null;
   window.Jobs = {
+    most: 45, // pages of MyJobMag in one go; the daily look for alerts reads fewer
     SOURCES: SOURCES, emails: emails, blockText: blockText, closing: closing, howToApply: howToApply, clean: clean, iso: iso, web: web,
     // Refreshes sources that are due. Saved jobs stay when a site cannot be reached.
     refresh: function (force, onStep) {

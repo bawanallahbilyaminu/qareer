@@ -45,9 +45,9 @@
     allowed: allowed,
     askable: function (f) { var l = norm(f.label); return !SECRET.test(l) && !others(l); }, // the AI may help with this question
     // What the person told the AI in their own words ("I have solar"). It goes to the AI again on other forms, and they can delete it.
-    tell: function (q, a) {
+    tell: function (q, a, cv) { // cv: may go in the CV and letter too
       var d = Store.d, k = Match.qkey(q); a = String(a || '').trim(); if (!a) return;
-      d.told = [{ q: q.slice(0, 200), a: a.slice(0, 600) }].concat((d.told || []).filter(function (x) { return Match.qkey(x.q) !== k; })).slice(0, 30); Store.save();
+      d.told = [Object.assign({ q: q.slice(0, 200), a: a.slice(0, 600) }, cv ? { cv: true } : {})].concat((d.told || []).filter(function (x) { return Match.qkey(x.q) !== k; })).slice(0, 30); Store.save();
     },
     untell: function (x) { var d = Store.d; d.told = (d.told || []).filter(function (y) { return y !== x; }); Store.save(); },
     // Details in "My details" that came from a form: [[key, value]].

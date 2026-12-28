@@ -25,8 +25,8 @@ svg{flex:none;display:block}
 .lang{min-height:44px;padding:0 16px;border-radius:22px;background:#34429B;color:#fff;font-weight:600;font-size:15px;margin-left:12px;flex:none}
 .search{display:flex;align-items:center;min-height:52px;margin-top:16px;padding:0 16px;border-radius:16px;background:#fff;color:var(--grey)}
 .search input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);margin-left:10px;height:52px}
-.chips{display:flex;margin-top:12px}
-.chip{min-height:44px;padding:0 16px;border-radius:22px;margin-right:8px;color:#fff;border:1px solid #6672BD;font-weight:600;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;margin:4px 0 0}
+.chip{min-height:44px;padding:0 15px;border-radius:22px;margin:8px 8px 0 0;color:#fff;border:1px solid #6672BD;font-weight:600;font-size:15px}
 .chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
 .white .chip{background:#fff;color:var(--blue);border-color:#6672BD}
 .white .chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -121,3 +121,7 @@ textarea.in{min-height:120px;line-height:1.45}
 .states{max-height:60vh;overflow-y:auto;margin-top:10px}
 .good{color:#1B6B3A;font-weight:600}
 .saved{padding:14px 0 4px;border-bottom:1px solid var(--line)}
+
+.acts{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
+.acts .link{margin-right:12px}
+.card .btn.second{min-height:50px}

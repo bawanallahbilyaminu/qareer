@@ -41,13 +41,15 @@
   function cvText(me) { var c = (Store.d.cv || {}).text || ''; return c ? scrub(Cv.forAi(c), me).slice(0, 6000) : undefined; }
   // 22 becomes "1 year 10 months", because small models are bad at working out dates.
   function span(n) { if (!n) return undefined; var y = Math.floor(n / 12), m = n % 12; return [y ? y + (y === 1 ? ' year' : ' years') : '', m ? m + (m === 1 ? ' month' : ' months') : ''].filter(Boolean).join(' '); }
+  // told: 'cv' takes only what they added after comparing themselves with an advert. The rest (power, internet at home) is for forms.
+  function notes(told) { return (Store.d.told || []).filter(function (x) { return told !== 'cv' || x.cv; }); }
   function facts(me, all, told) {
     var e = (me.edu || []).map(function (x) { return { qualification: x.qual, course: x.course, school: x.school, grade: x.grade, from: x.from, to: x.to }; });
     var w = (me.work || []).map(function (x, i) { return { i: i, how_long: span(Match.months({ work: [x] })), title: x.title, organisation: x.org, place: x.place, from: x.from, to: x.now ? 'now' : x.to, what_they_did: x.tasks }; });
     var m = Match.months(me);
     return JSON.stringify(deep({ education: e, work: w, how_long_they_have_worked_in_total: span(m), today: Jobs.iso(new Date()), skills: me.skills, certificates: me.certs, languages: me.languages,
       nysc: { done: 'completed', exempt: 'exempted', serving: 'serving now', notyet: 'not done yet' }[me.nysc], nationality: me.nationality || 'Nigerian', lives_in_state: me.stateHome, state_of_origin: me.stateOrigin, about: me.about,
-      jobs_they_want: (me.wants || []).length ? me.wants : undefined, why_they_like_this_work: me.like || undefined, something_they_did_well: me.proud || undefined, willing_to_relocate: me.relocate || undefined, they_told_us: told && (Store.d.told || []).length ? Store.d.told.map(function (x) { return { about: x.q, their_words: x.a }; }) : undefined, text_of_their_cv: all ? cvText(me) : undefined }, me));
+      jobs_they_want: (me.wants || []).length ? me.wants : undefined, why_they_like_this_work: me.like || undefined, something_they_did_well: me.proud || undefined, willing_to_relocate: me.relocate || undefined, they_told_us: told && notes(told).length ? notes(told).map(function (x) { return { about: x.q, their_words: x.a }; }) : undefined, text_of_their_cv: all ? cvText(me) : undefined }, me));
   }
   // Cleans each piece of text by itself, so that one line about an address cannot wipe the rest.
   function deep(v, me) {
@@ -307,7 +309,7 @@
 
     // One request per job makes everything: CV wording, letter and email subject.
     tailor: async function (job, me) {
-      var f = facts(me, true), r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
+      var f = facts(me, true, 'cv'), r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
         + '\n\nMake a CV and cover letter for this job. First work out what the employer needs most, then choose the facts in PERSON that answer it, strongest first.\n- headline: under 8 words, the kind of work the person does or is trained for, with one strength this job needs. Not a job title they never held.\n- summary: 2 or 3 sentences about the person that matter for this job. No name.\n- work: for each job in PERSON.work, its "i" and 2 to 5 short bullet points that say what they did, most useful for this job first. Reword what_they_did; add nothing new. If what_they_did is empty, give no bullets.\n- skills: only skills in PERSON, the most useful for this job first.\n- letter: 3 or 4 short paragraphs, 150 to 260 words in all. No greeting, no closing, no name. Paragraph 1: the job, and the one fact that suits it best. Paragraph 2: which of the employer\'s tasks they can do and how, with one real example. Then why this job, from why_they_like_this_work if it is there. End by saying they are ready for an interview. If they lack something the job wants, do not claim it.\n- subject: the email subject. If the advert says what subject to use, use exactly that.\n- pitch: ready answers for application forms, in the first person, each 40 to 90 words. "why": why they want this job. "hire": why the employer should choose them. "about": who they are, strongest fact first.\n- gaps: up to 3 things the advert clearly requires that PERSON does not show, a few words each' + (Store.d.lang === 'ha' ? ', written in Hausa' : '') + '. Empty if none.',
         O({ headline: S, summary: S, work: { type: 'array', items: O({ i: { type: 'integer' }, bullets: L }) }, skills: L, letter: L, subject: S, pitch: O({ why: S, hire: S, about: S }), gaps: L }));
       // Second look, the way a careful friend would read it.
@@ -395,6 +397,36 @@
       if (!safe) throw AiError('empty', 'nothing left');
       if (f.type !== 'textarea') safe = safe.replace(/\s*\n+\s*/g, ' ');
       return { text: safe, fact: r.note_has_fact !== false, gaps: /\[[^\]]+\]/.test(safe) };
+    },
+    // Goes through the advert and says for each thing it asks for whether the person's details show it.
+    needs: async function (job, me) {
+      var f = facts(me, true, true), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
+        + '\n\nList what the advert asks of the person who gets the job: certificate, years, skills, tools, languages, licence, place. 4 to 9 things, the most important first. Leave out tasks, benefits and how to apply. Do not list anything the advert does not ask for.\n- need: what is asked, under 9 simple words' + (ha ? ', in Hausa' : '') + '.\n- have: "yes" when PERSON clearly shows it, "part" when PERSON shows something close to it, "no" when PERSON does not show it. Do not guess in their favour.\n- proof: for yes and part, the fact in PERSON that shows it, under 14 words, speaking to the person as "you"' + (ha ? ', in Hausa' : '') + '. For "no", empty.\n- skill: when it is a skill or tool a person could list on a CV, its short name in English, such as "SPSS". Else empty.\n- must: true when the advert says it is required, false when it only helps.',
+        O({ needs: { type: 'array', items: O({ need: S, have: S, proof: S, skill: S, must: { type: 'boolean' } }) } }));
+      var l = (Array.isArray(r.needs) ? r.needs : []).map(function (x) {
+        var have = /^(yes|part|no)$/.test(x.have) ? x.have : 'no', proof = have === 'no' ? '' : honest(str(x.proof), f + ' ' + jobText(job, me));
+        return { need: plain(str(x.need)).slice(0, 90), have: have === 'yes' && !proof ? 'part' : have, proof: proof.slice(0, 160), skill: str(x.skill).slice(0, 40), must: x.must !== false };
+      }).filter(function (x) { return x.need; }).slice(0, 10);
+      if (!l.length) throw AiError('empty', 'nothing found');
+      return l;
+    },
+    // Questions an interviewer is likely to ask this person for this job.
+    questions: async function (job, me) {
+      var f = facts(me, true, 'cv'), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
+        + '\n\nThe person is preparing for an interview for JOB. Give the 7 questions they are most likely to be asked, in the order an interviewer in Nigeria would ask them: first an opening question about themselves, then why this job, then 3 about the tasks and tools in the advert, then 1 about something the advert asks for that PERSON does not show, then 1 about a difficult situation at work.\n- q: the question in simple English, one sentence, the way an interviewer says it.\n- tip: how to answer well, under 30 simple words' + (ha ? ', in Hausa' : '') + ', speaking to the person as "you". Name the fact in PERSON they should use. When PERSON has none, say honestly how to answer without it. Never invent a fact.',
+        O({ questions: { type: 'array', items: O({ q: S, tip: S }) } }));
+      var l = (Array.isArray(r.questions) ? r.questions : []).map(function (x) { return { q: plain(str(x.q)).slice(0, 240), tip: honest(str(x.tip), f + ' ' + jobText(job, me)).slice(0, 320) }; }).filter(function (x) { return x.q; }).slice(0, 9);
+      if (l.length < 3) throw AiError('empty', 'too few questions');
+      return l;
+    },
+    // Says what is good in one practice answer and how to make it better, with only what the person said or did.
+    mark: async function (q, answer, job, me) {
+      var f = facts(me, true, 'cv'), a = scrub(answer, me), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me) + '\n\nINTERVIEW QUESTION:\n' + JSON.stringify(q) + '\n\nTHEIR ANSWER (may be in Hausa or Pidgin, or badly spelled):\n' + JSON.stringify(a)
+        + '\n\nHelp them the way a kind, honest friend who hires people would. Judge what they say, not their spelling: they will speak.\n- good: one thing that is good in THEIR ANSWER, one short sentence' + (ha ? ' in Hausa' : '') + '. If nothing is good, say what the question is really asking.\n- fix: the one change that would help most, one or two short sentences' + (ha ? ' in Hausa' : '') + '.\n- better: their answer said better, in the first person, in simple spoken English, 40 to 90 words. Use only facts in THEIR ANSWER and PERSON. When a fact is missing, put a short choice for them in square brackets.',
+        O({ good: S, fix: S, better: S }));
+      var own = f + ' ' + jobText(job, me) + ' ' + q + ' ' + a, x = { good: plain(str(r.good)).slice(0, 300), fix: plain(str(r.fix)).slice(0, 400), better: honest(str(r.better), own) };
+      if (!x.fix && !x.better) throw AiError('empty', 'no advice');
+      return x;
     },
     // A small question that shows the person that the connection works, and what the AI says.
     test: async function (who) {
