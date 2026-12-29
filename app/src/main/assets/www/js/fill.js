@@ -393,7 +393,7 @@
   async function openCombo(f) {
     f.el.focus({ preventScroll: true });
     if (!listOptions(f).length) { if (f.btn && f.el.tagName !== 'INPUT') press(f.el); else fire(face(f), 'mousedown', 'MouseEvent', { button: 0 }); }
-    function opening() { return f.el.closest('.ant-select') && f.el.getAttribute('aria-expanded') === 'true'; } // pressing again would close it
+    function opening() { return f.el.getAttribute('aria-expanded') === 'true'; } // pressing again would close it
     for (var i = 0; i < (opening() ? 25 : 10) && !listOptions(f).length; i++) {
       await tick(60);
       if (i === 3 && !listOptions(f).length && !opening()) { if (f.btn && f.el.tagName !== 'INPUT') key(f.el, 'ArrowDown', 40); else press(f.el); }
@@ -449,12 +449,13 @@
       if (!hit) { typeIn(f.el, text); for (i = 0; i < 20 && !hit; i++) { await tick(150); hit = best(listOptions(f), text); } }
       if (!hit) { typeIn(f.el, ''); await closeCombo(f); return false; }
       press(hit); await tick(80);
-      for (i = 0; i < 6 && !read(f); i++) await tick(50);
+      for (i = 0; i < 24 && !read(f); i++) await tick(50); // a slow phone needs a moment to show it
       if (f.btn && listOptions(f).some(shown)) { key(hit, 'Enter', 13); await tick(60); if (listOptions(f).some(shown)) await closeCombo(f); }
     } else return false;
     await tick(15);
     return !!read(f);
   }
+  function best1(words, text) { return best(words.map(function (w) { return { textContent: w }; }), text); }
   function best(opts, text) {
     var t = txt(text).toLowerCase();
     if (!t) return null;
@@ -538,7 +539,11 @@
           if (a.need) { if (!read(f)) { f.mark = 'need'; paint(f); } continue; }
           if (a.fix && read(f)) { f.done = 1; f.wrote = read(f); f.mark = 'check'; paint(f); continue; }
           var ok = false;
-          try { ok = await write(f, a); } catch (e) { ok = false; }
+          try {
+            ok = await write(f, a);
+            // On a slow phone a menu can open too late. When the answer is on its list, one more try.
+            if (!ok && f.kind === 'combo' && f.el.isConnected && !touched.has(f.el) && f.options && best1(f.options, a.text || f.options[(a.pick || [])[0]] || a.value)) { await tick(400); ok = !!read(f) || await write(f, a); }
+          } catch (e) { ok = false; }
           f.done = ok ? 1 : 0; if (ok) f.wrote = read(f);
           f.mark = ok ? (a.mine ? 'mine' : a.check ? 'check' : 'ok') : 'need'; if (ok && a.mine) touched.add(f.el);
           paint(f);
