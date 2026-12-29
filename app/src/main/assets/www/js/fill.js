@@ -81,8 +81,10 @@
     t = ownLabel(el);
     if (!t || /^(your answer|choose|select|enter|type here|text|value)\b.{0,12}$/i.test(t)) {
       var li = el.closest('[role=listitem]'), hd = li && li.querySelector('[role=heading]');
-      t = hd ? clone(hd) : near(shell || el) || t || el.getAttribute('placeholder') || el.title || String(el.name || '').replace(/[_\-\[\]]+/g, ' ');
+      t = hd ? clone(hd) : near(shell || el) || t || el.getAttribute('placeholder') || el.tagName === 'SELECT' && el.options[0] && isBlank(txt(el.options[0].textContent), el.options[0]) && (txt(el.options[0].textContent).replace(/^[-\u2013\u2014\s]+|[-\u2013\u2014\s]+$/g, '').replace(/^(please )?(choose|select|pick)\b( (your|an?|the|one|option|here|from.*)\b)*/i, '').trim().match(/^[a-z].{2,}$/i) || [''])[0] || el.title || String(el.name || '').replace(/[_\-\[\]]+/g, ' ');
     }
+    // "First" and "Last" under the word "Name" (WordPress forms), or "Referee name".
+    if (/^(first|last|middle|other|given|family)$/i.test(label(t))) { var fs = (shell || el).closest('fieldset'), lg = fs && fs.querySelector('legend'), on = label(lg ? clone(lg) : near(shell || el)); if (/\bnames?\b/i.test(on) && on.length < 60) t = on.replace(/\b(full |your )?names?\b/i, label(t) + ' name'); }
     // A date split into three menus: "Month" alone means nothing without the words above it.
     if (/^(month|day|year|mm|dd|yyyy)$/i.test(label(t))) { var over = near(shell || el); if (over && !/^(month|day|year|mm|dd|yyyy)$/i.test(label(over))) t = label(over) + ' ' + label(t); }
     return label(t);
@@ -201,7 +203,7 @@
           add({ el: el, show: face, kind: el.multiple ? 'multi' : 'select', options: opts, blank: opts.map(function (o, i) { return isBlank(o, el.options[i]); }), label: question(el), required: must(el, rawLabel(el)) });
           return;
         }
-        if (role === 'combobox' || el.getAttribute('aria-haspopup') === 'listbox') { // These menus make their own input see-through once something is chosen.
+        if ((role === 'combobox' || el.getAttribute('aria-haspopup') === 'listbox') && !(tag === 'INPUT' && el.getAttribute('aria-haspopup') === 'dialog' && !el.readOnly)) { // a box that opens a calendar can still be typed in // These menus make their own input see-through once something is chosen.
           var shell = shellOf(el); if (!shown(shell)) return;
           if (tag === 'BUTTON' && /\b(search|language|filter|sort)\b/i.test(ownLabel(el))) return;
           add({ el: el, show: shell, kind: 'combo', btn: tag !== 'INPUT' && tag !== 'TEXTAREA' || el.readOnly, options: null, hint: (txt(el.placeholder) || txt(el.textContent)).slice(0, 80), label: question(el, null, null, shell), required: must(el, rawLabel(el)) }); return; }

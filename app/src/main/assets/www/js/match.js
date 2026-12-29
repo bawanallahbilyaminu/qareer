@@ -116,6 +116,9 @@
     if (/^(any )?(other|further|additional) (comments?|remarks?|information|notes?)\b/.test(l)) return 'follow';
     if (/\b(birth|dob)\b/.test(l) && /\b(day|month|year|dd|mm|yyyy)$/.test(l) && !/(dd|mm).{0,2}(mm|dd|yy)/.test(l)) return 'dobPart';
     if (OTHER_PERSON.test(l) || OTHER_PERSON.test(s)) return 'other';
+    if (/\b(address )?line ?[23]\b|^address ?[23]$|\bzip\b|\bpostal code\b|\barea code\b/.test(l)) return 'follow'; // the second line of an address, and codes most people here do not use
+    // "State" alone: the words above it say which one.
+    if (/^(your )?(state|region|province|county)( ?\/ ?(state|province|region|county))*$/.test(l)) { if (/origin|indigen/.test(s)) return 'stateOrigin'; if (l.indexOf('/') > 0 || /residen|address|location|contact|\bliv(e|ing)\b/.test(s)) return 'stateHome'; }
     for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(l) && !(RULES[i][2] && RULES[i][2].test(l))) return RULES[i][0];
     var au = { 'given-name': 'firstName', 'family-name': 'lastName', name: 'fullName', email: 'email', tel: 'phone', 'street-address': 'address', 'address-level2': 'city', 'address-level1': 'stateHome', bday: 'dob', 'country-name': 'country', sex: 'gender' }[f.auto];
     if (au && l.length < 40) return au;
@@ -260,8 +263,8 @@
     if (!isoDay) return '';
     if (f.type === 'date') return isoDay;
     var p = isoDay.split('-'), h = (f.hint + ' ' + f.label).toLowerCase();
-    if (/yyyy.mm.dd/.test(h)) return isoDay;
-    if (/mm.dd.yyyy/.test(h)) return [p[1], p[2], p[0]].join('/');
+    if (/yyyy[^a-z0-9]mm?[^a-z0-9]dd?\b/.test(h)) return isoDay;
+    if (/\bmm?[^a-z0-9]dd?[^a-z0-9]yyyy/.test(h)) return [p[1], p[2], p[0]].join('/');
     return [p[2], p[1], p[0]].join(/dd-mm/.test(h) ? '-' : '/');
   }
   function stateNames(s) { return s === 'FCT Abuja' ? ['FCT Abuja', 'Abuja', 'FCT', 'Federal Capital Territory', 'Abuja FCT'] : [s, s + ' State']; }
@@ -294,7 +297,7 @@
         return { text: 'Nigeria', wants: ['Nigeria'], check: true };
       case 'stateOrigin': return me.stateOrigin ? { text: me.stateOrigin, wants: stateNames(me.stateOrigin) } : null;
       case 'stateHome': return me.stateHome ? { text: me.stateHome, wants: stateNames(me.stateHome) } : null;
-      case 'lga': return me.lga ? { text: me.lga, pick: function (o) { return pickSpelling(o, me.lga); }, check: /residen|live/.test(norm(f.label)) } : null;
+      case 'lga': return me.lga && !(/residen|live|resid/.test(norm(f.label + ' ' + f.section)) && me.stateHome && me.stateOrigin && me.stateHome !== me.stateOrigin) ? { text: me.lga, pick: function (o) { return pickSpelling(o, me.lga); }, check: /residen|live/.test(norm(f.label)) } : null;
       case 'city': if (/\bcountry\b/.test(norm(f.hint || ''))) return { text: 'Nigeria', wants: ['Nigeria'], check: true }; // "Current location: Choose a country"
         return me.city || me.stateHome ? { text: [me.city, me.stateHome].filter(Boolean).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', '), wants: [me.city].concat(me.stateHome ? stateNames(me.stateHome) : []), short: me.city, check: !me.city } : null;
       case 'address': return T(me.address);
