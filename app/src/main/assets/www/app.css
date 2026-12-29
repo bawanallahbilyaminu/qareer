@@ -78,6 +78,7 @@ textarea.in{min-height:120px;line-height:1.45}
 .pick.on small{color:#fff}
 .opts{display:flex;flex-wrap:wrap;margin:2px -4px 0}
 .opt{min-height:46px;padding:8px 16px;border-radius:23px;background:var(--pale);font-weight:600;margin:8px 4px 0;font-size:15px}
+.opt.lite,.soft .tapin{background:#fff}
 .opt[aria-pressed=true]{background:var(--blue);color:#fff}
 .steps{list-style:none;margin:20px 0 0;padding:0;counter-reset:s}
 .steps li{counter-increment:s;display:flex;margin-bottom:16px;font-size:17px}

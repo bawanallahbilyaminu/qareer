@@ -441,7 +441,7 @@
   }
   function opts(id, label, val, list) { return '<div class="fld" style="margin-top:16px"><div class="strong" style="font-size:15px" id="l_' + id + '">' + h(t(label)) + '</div><div class="opts" role="group" aria-labelledby="l_' + id + '" data-opt="' + id + '">' + list.map(function (x) { return '<button class="opt" data-v="' + x[0] + '" aria-pressed="' + (x[0] === val) + '">' + h(x[1]) + '</button>'; }).join('') + '</div></div>'; }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('.opt'); if (!b || b.classList.contains('sug')) return;
+    var b = e.target.closest('.opt'); if (!b || b.classList.contains('sug') || b.classList.contains('tapin')) return;
     var was = b.getAttribute('aria-pressed') === 'true'; Array.prototype.forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', String(!was));
   });
   function optVal(id) { var b = document.querySelector('[data-opt="' + id + '"] [aria-pressed=true]'); return b ? b.getAttribute('data-v') : ''; }
@@ -456,7 +456,7 @@
     if (key === 'home') return o + fld('stateHome', 'stateHome', m.stateHome, { list: Places.states }) + fld('city', 'city', m.city, { cap: 'words' }) + fld('address', 'address', m.address, { cap: 'words' }) + fld('stateOrigin', 'stateOrigin', m.stateOrigin, { list: Places.states }) + '<div id="lgabox">' + lga(m.stateOrigin, m.lga) + '</div>';
     if (key === 'about') return o + opts('gender', 'gender', m.gender, [['female', t('female')], ['male', t('male')]]) + fld('dob', 'dob', m.dob, { type: 'date', max: Jobs.iso(new Date()) }) + opts('marital', 'marital', m.marital, ['single', 'married', 'divorced', 'widowed'].map(function (x) { return [x, t(x)]; }));
     if (key === 'nysc') return o + '<div data-opt="nysc" role="group">' + ['done', 'serving', 'exempt', 'notyet', 'none'].map(function (x) { return '<button class="opt" style="display:block;width:calc(100% - 8px);min-height:56px;margin-top:12px;border-radius:16px;font-size:17px" data-v="' + x + '" aria-pressed="' + (m.nysc === x) + '">' + h(t('ny_' + x)) + '</button>'; }).join('') + '</div>' + fld('nyscYear', 'nyscYear', m.nyscYear, { mode: 'numeric', hint: t('optional') });
-    if (key === 'skills') return o + fld('skills', 'skills', (m.skills || []).join(', '), { area: true, hint: t('skills_hint') }) + fld('languages', 'languages', (m.languages || []).join(', '), { cap: 'words' }) + fld('certs', 'certs', (m.certs || []).join('\n'), { area: true, hint: t('certs_hint') });
+    if (key === 'skills') return o + fld('skills', 'skills', (m.skills || []).join(', '), { area: true, hint: t('skills_hint') }) + '<div id="cando">' + tapList(Duties.skills(m, m.skills || [])) + '</div>' + fld('languages', 'languages', (m.languages || []).join(', '), { cap: 'words' }) + fld('certs', 'certs', (m.certs || []).join('\n'), { area: true, hint: t('certs_hint') });
     if (key === 'goal') return o + fld('wants', 'wants', (m.wants || []).join(', '), { cap: 'words', hint: t('wants_hint') }) + '<div class="opts" id="sug">' + Fit.suggest(m).map(function (x) { return '<button class="opt sug" type="button">+ ' + h(x) + '</button>'; }).join('') + '</div>'
       + opts('relocate', 'relocate', m.relocate, [['yes', t('yes')], ['no', t('no')]]) + fld('like', 'like_q', m.like, { area: true, hint: t('like_hint') }) + fld('proud', 'proud_q', m.proud, { area: true, hint: t('proud_hint') });
     if (key === 'more') return o + fld('salary', 'salary', m.salary) + fld('notice', 'notice', m.notice) + fld('whatsapp', 'whatsapp', m.whatsapp, { type: 'tel' }) + fld('linkedin', 'linkedin', m.linkedin, { type: 'url' }) + fld('website', 'website', m.website, { type: 'url' }) + fld('nin', 'nin', m.nin, { mode: 'numeric', hint: t('nin_hint') });
@@ -470,9 +470,16 @@
     var o = '<div class="soft" data-row="' + i + '">';
     function f(id, label, v, p) { return fld(id + i, label, v, p); }
     if (key === 'edu') o += f('qual', i ? 'qual2' : 'qual', x.qual, { list: withOwn(QUALS, x.qual) }) + f('course', 'course', x.course, { cap: 'words' }) + f('school', 'school', x.school, { cap: 'words' }) + f('grade', 'grade', x.grade, { list: withOwn(GRADES, x.grade), hint: t('optional') }) + '<div class="two">' + f('from', 'from_y', x.from, { mode: 'numeric' }) + f('to', 'to_y', x.to, { mode: 'numeric' }) + '</div>';
-    if (key === 'work') o += f('title', 'w_title', x.title, { cap: 'words' }) + f('org', 'w_org', x.org, { cap: 'words' }) + f('place', 'city', x.place, { cap: 'words', hint: t('optional') }) + '<div class="two">' + f('from', 'w_from', month(x.from), { type: 'month' }) + (x.now ? '' : f('to', 'w_to', month(x.to), { type: 'month' })) + '</div><button class="opt" style="background:#fff;margin-top:12px" data-now="' + i + '" aria-pressed="' + !!x.now + '">' + h(t('w_now')) + '</button>' + f('tasks', 'w_tasks', x.tasks, { area: true, hint: t('w_tasks_hint') });
+    if (key === 'work') o += f('title', 'w_title', x.title, { cap: 'words' }) + f('org', 'w_org', x.org, { cap: 'words' }) + f('place', 'city', x.place, { cap: 'words', hint: t('optional') }) + '<div class="two">' + f('from', 'w_from', month(x.from), { type: 'month' }) + (x.now ? '' : f('to', 'w_to', month(x.to), { type: 'month' })) + '</div><button class="opt lite" style="margin-top:12px" data-now="' + i + '" aria-pressed="' + !!x.now + '">' + h(t('w_now')) + '</button>' + f('tasks', 'w_tasks', x.tasks, { area: true, hint: t('w_tasks_hint') }) + '<div data-duty="' + i + '">' + duty(x) + '</div>';
     if (key === 'refs') o += f('name', 'ref_name', x.name, { cap: 'words' }) + f('role', 'ref_role', x.role) + f('org', 'ref_org', x.org) + f('phone', 'phone', x.phone, { type: 'tel' }) + f('email', 'email', x.email, { type: 'email' });
     return o + '<div><button class="link" data-del="' + i + '">' + h(t('remove')) + '</button></div></div>';
+  }
+  // Things to tap instead of typing: what they did in this job, and what they can do.
+  function tapList(l) { return l.length ? '<p class="grey" style="margin:12px 0 0">' + h(t('tap_true')) + '</p><div class="opts">' + l.map(function (c) { return '<button class="opt tapin" type="button" style="text-align:left" data-text="' + h(c.text) + '">+ ' + h(c.label) + '</button>'; }).join('') + '</div>' : ''; }
+  function duty(x) { return tapList(Duties.tasks(x)); }
+  function tapIn(b, id, sep) {
+    var i = document.getElementById(id), v = i.value.replace(/[\s,]+$/, ''); i.value = (v ? v + sep : '') + b.getAttribute('data-text');
+    b.parentNode.removeChild(b); i.dispatchEvent(new Event('input', { bubbles: true })); // saved like typed words
   }
   function month(s) { return s && /^\d{4}$/.test(s) ? s + '-01' : s || ''; }
   function rows(key) {
@@ -488,11 +495,16 @@
   function bind(key) {
     var so = document.getElementById('f_stateOrigin'); if (so) so.addEventListener('change', function () { document.getElementById('lgabox').innerHTML = lga(so.value, ''); });
     var sg = document.getElementById('sug'); if (sg) sg.addEventListener('click', function (e) { var b = e.target.closest('.sug'), i = document.getElementById('f_wants'); if (!b) return; i.value = split(i.value).concat(b.textContent.slice(2)).join(', '); b.parentNode.removeChild(b); });
+    var cd = document.getElementById('cando'); if (cd) cd.addEventListener('click', function (e) { var b = e.target.closest('.tapin'); if (b) tapIn(b, 'f_skills', ', '); });
     var r = document.getElementById('rows');
+    if (r && key === 'work') r.addEventListener('input', function (e) { // the list follows the job title
+      var n = /^f_title(\d+)$/.exec(e.target.id), x = n && drafts[+n[1]], box = n && r.querySelector('[data-duty="' + n[1] + '"]'); if (box) box.innerHTML = duty({ title: e.target.value, now: x && x.now, tasks: val('tasks' + n[1]) });
+    });
     if (r) r.addEventListener('click', function (e) {
+      var p = e.target.closest('.tapin'); if (p) { tapIn(p, 'f_tasks' + p.closest('[data-row]').getAttribute('data-row'), '\n'); return; }
       var b = e.target.closest('[data-add],[data-del],[data-now]'); if (!b) return;
       e.stopPropagation(); readRows(key);
-      if (b.hasAttribute('data-add')) drafts.push({}); else if (b.hasAttribute('data-del')) drafts.splice(+b.getAttribute('data-del'), 1); else { var x = drafts[+b.getAttribute('data-now')]; x.now = !x.now; }
+      if (b.hasAttribute('data-add')) drafts.push({}); else if (b.hasAttribute('data-del')) drafts.splice(+b.getAttribute('data-del'), 1); else { var x = drafts[+b.getAttribute('data-now')]; x.now = !x.now; x.tasks = Duties.retell(x); }
       r.innerHTML = rowHtml(key);
       if (b.hasAttribute('data-add')) { var l = r.querySelectorAll('[data-row]'); l[l.length - 1].scrollIntoView({ block: 'start' }); }
     });

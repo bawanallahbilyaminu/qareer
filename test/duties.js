@@ -1,0 +1,21 @@
+// Someone without a CV taps what they did and what they can do, instead of typing it.
+const { start, check } = require('./harness');
+(async () => {
+  const S = await start({ shots: process.argv[2] }), js = (f, ...a) => S.ui.evaluate(f, ...a), v = id => js(id => (document.getElementById(id) || {}).value, id);
+  const chips = () => js(() => [...document.querySelectorAll('.tapin')].map(b => b.innerText)), tapc = n => js(n => { const b = [...document.querySelectorAll('.tapin')].find(b => b.innerText.includes(n)); b.click(); }, n);
+  await js(() => { Store.d.me = { first: 'Musa', last: 'Example', phone: '08031234567', email: 'musa@example.com', stateHome: 'Kano', edu: [{ qual: 'SSCE / O Level', course: '', school: 'GSS Example' }] }; Store.save(); NB.event('go', { to: 'jobs' }); });
+  await js(() => { [...document.querySelectorAll('nav button')][2].click(); }); await S.sleep(200);
+  const open = async re => { await js(re => { const h = [...document.querySelectorAll('.row2,button')].find(b => new RegExp(re, 'i').test(b.innerText)); h.click(); }, re); await S.sleep(200); };
+  await open('^Your work|^Work'); check('nothing to tap before the job has a name', !(await chips()).length, await S.text());
+  await S.set('f_title0', 'Commercial driver'); await js(() => document.getElementById('f_title0').dispatchEvent(new Event('input', { bubbles: true }))); let c = await chips();
+  check('driver duties', c.some(x => /Drove passengers/.test(x)), c);
+  await tapc('Drove passengers'); await tapc('oil, water'); check('one on each line', await v('f_tasks0') === 'Drove passengers or staff safely\nChecked oil, water and tyres every day', await v('f_tasks0')); check('a tapped one is gone', !(await chips()).some(x => /Drove/.test(x)));
+  await js(() => { const t = document.getElementById('f_tasks0'); t.value += '\nMy own words'; t.dispatchEvent(new Event('input', { bubbles: true })); }); await js(() => document.querySelector('[data-now]').click()); await S.sleep(100);
+  check('still working there: now, not before', await v('f_tasks0') === 'Drive passengers or staff safely\nCheck oil, water and tyres every day\nMy own words', await v('f_tasks0')); if (process.argv[2]) await S.ui.screenshot({ path: process.argv[2] + '/duties.png' });
+  await S.sleep(600); check('kept if the app closes', await js(() => /Drive passengers/.test(JSON.stringify(Store.d.typing)))); await S.tap('Save'); check('saved', await js(() => Store.d.me.work[0].tasks.split('\n').length === 3));
+  await js(() => { Store.d.lang = 'ha'; }); await js(() => { [...document.querySelectorAll('nav button')][2].click(); }); await S.sleep(200); await js(() => { const b = [...document.querySelectorAll('.row2,button')].find(b => /Abin da ka iya|Ƙwarewa|What you can do|Skills/.test(b.innerText)); if (b) b.click(); else window.none = document.getElementById('app').innerText; }); await S.sleep(200); const none = await js(() => window.none); if (none) console.log(none.slice(0, 900)); c = await chips(); check('skills shown in Hausa', c.some(x => /Tuƙi lafiya/.test(x)), c); await tapc('Tuƙi lafiya'); await tapc('Duba mota'); check('and written in English', await v('f_skills') === 'Safe driving, Vehicle checks', await v('f_skills')); if (process.argv[2]) await S.ui.screenshot({ path: process.argv[2] + '/duties-ha.png' });
+  await js(() => { Store.d.lang = 'en'; }); const cv = await js(() => { const all = []; Duties.TRADES.concat([[0].concat(Duties.ANY)]).forEach(r => r[1].concat(r[2]).forEach(x => { if (x.length !== 2 || !x[0] || !x[1]) all.push(x); })); return all; }); check('every line has two languages', !cv.length, cv);
+  const T = { 'Hospital cleaner': /Cleaned rooms/, 'Shop keeper': /Served customers/, 'POS agent': /paid out cash/, 'Phone repairer': /Repaired computers or phones/, 'Computer teacher': /Taught pupils/, 'Fashion designer': /Sewed/, 'Security guard at bank': /Watched the gate/, 'Civil servant': /Worked with a team/, 'Call centre agent': /answered calls/ };
+  const bad = await js(T => T.filter(([k, re]) => !Duties.tasks({ title: k }).some(c => new RegExp(re).test(c.text))).map(x => x[0]), Object.entries(T).map(([k, r]) => [k, r.source])); check('the right list for each job', !bad.length, bad);
+  check('no errors', !S.errors.length, S.errors); await S.stop();
+})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
