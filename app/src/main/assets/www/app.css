@@ -15,7 +15,6 @@ button{border:0;background:none;padding:0;text-align:left;cursor:pointer}
 h1,h2,p{margin:0}
 h1{font-size:30px;line-height:1.12;font-weight:800;letter-spacing:-.02em}
 html[lang=ha] h1{font-size:26px;letter-spacing:-.01em}
-@media(max-width:340px){h1{font-size:26px}html[lang=ha] h1{font-size:24px}}
 h2{font-size:18px;line-height:1.25;font-weight:800}
 svg{flex:none;display:block}
 :focus-visible{outline:3px solid var(--mango);outline-offset:2px}
@@ -128,3 +127,4 @@ textarea.in{min-height:120px;line-height:1.45}
 .card .btn.second{min-height:50px}
 .soft .btn.second{background:#fff}
 #fm{min-height:46vh}
+@media(max-width:340px){.chips{flex-wrap:nowrap;overflow-x:auto}.chip{flex:none}h1{font-size:26px}html[lang=ha] h1{font-size:24px}}

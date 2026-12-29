@@ -34,7 +34,7 @@
   function back() {
     if (!sheet.hidden) { closeSheet(); return true; }
     if (is('help')) { helped(''); return true; }
-    if (stack.length > 1) { if (is('edit')) { untype(); Store.save(); } stack.pop(); draw(); return true; }
+    if (stack.length > 1) { if (is('edit')) { untype(); Store.save(); } else if (is('quiz') && D().typing) { D().typing.left = true; Store.save(); } stack.pop(); draw(); return true; }
     if (stack[0].name !== 'jobs') { home('jobs'); return true; }
     return false;
   }
@@ -494,18 +494,19 @@
     });
   }
   // A cheap phone closes the app the moment another one is opened. What was typed on a details screen is kept, and shown again.
-  var typed = 0;
+  var typed = 0, snap = null;
   function typing(e) {
-    var s = stack[stack.length - 1], key = s && (s.name === 'edit' ? s.arg.key : s.name === 'quiz' ? STEPS[s.arg.step] : ''); if (!key || !e.target.closest('.body')) return;
-    clearTimeout(typed); typed = setTimeout(function () {
-      if (stack[stack.length - 1] !== s) return;
+    var s = stack[stack.length - 1], key = s && (s.name === 'edit' ? s.arg.key : s.name === 'quiz' ? STEPS[s.arg.step] : ''); if (!key || !e.target.closest('.body') || !e.target.isConnected && !e.target.hasAttribute('data-add') || e.type === 'click' && !e.target.closest('.opt,[data-add],[data-del]')) return;
+    clearTimeout(typed); snap = function () {
+      snap = null; clearTimeout(typed); if (stack[stack.length - 1] !== s) return;
       var x = { key: key, step: s.name === 'quiz' ? s.arg.step : -1, at: Date.now(), v: {}, o: {} };
       if (document.getElementById('rows')) { readRows(key); x.rows = JSON.parse(JSON.stringify(drafts)); }
       else { document.querySelectorAll('[id^="f_"]').forEach(function (i) { x.v[i.id] = i.value; }); document.querySelectorAll('[data-opt]').forEach(function (b) { x.o[b.getAttribute('data-opt')] = optVal(b.getAttribute('data-opt')); }); }
       D().typing = x; Store.save();
-    }, 400);
+    }; typed = setTimeout(snap, 400);
   }
   ['input', 'change', 'click'].forEach(function (n) { document.addEventListener(n, typing); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (snap) snap(); Store.flush(); } }); // the app goes to the back: save at once
   function typedBefore(key) {
     var x = D().typing; if (!x || x.key !== key) return;
     if (x.rows) { drafts = x.rows; document.getElementById('rows').innerHTML = rowHtml(key); return; }
@@ -513,7 +514,7 @@
     for (var k in x.v) { var i = document.getElementById(k); if (i) i.value = x.v[k]; }
     document.querySelectorAll('[data-opt] [data-v]').forEach(function (b) { var n = b.parentNode.getAttribute('data-opt'); if (x.o[n] !== undefined) b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === x.o[n])); });
   }
-  function untype() { clearTimeout(typed); delete D().typing; }
+  function untype() { clearTimeout(typed); snap = null; delete D().typing; }
   // Saves one section. Returns a message when something must be corrected.
   function keep(key) {
     var m = D().me;
@@ -834,7 +835,7 @@
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail); else if (r.go) follow(r.go);
-    else if (D().typing && Date.now() - D().typing.at < 86400000) { var ty = D().typing; if (is('jobs') && stack.length === 1) { if (ty.step >= 0) go('quiz', { step: ty.step }); else { home('me'); go('edit', { key: ty.key }); } toast(t('typed_kept')); } } else untype();
+    else if (D().typing && !D().typing.left && Date.now() - D().typing.at < 86400000) { var ty = D().typing; if (is('jobs') && stack.length === 1) { if (ty.step >= 0) go('quiz', { step: ty.step }); else { home('me'); go('edit', { key: ty.key }); } toast(t('typed_kept')); } } else if (D().typing && !D().typing.left) untype();
     refresh(false).catch(fail); look(); countMe();
     if ((D().alerts || {}).on) NB.call('alerts', { on: true, quiet: true, name: t('al_t') }).then(function (x) { if (!x.on) { D().alerts.on = false; Store.save(); } }, function () {});
   })().catch(fail);
