@@ -6,6 +6,9 @@
 - "I still work here" can be read again after you choose it.
 - Qareer fills more kinds of forms: names split into first and last, dates picked from a calendar, menus with no question beside them, and "State" under an address or an origin heading.
 - The job list opens faster on cheap phones.
+- If the internet goes in the middle of a form, **Try again** opens the page you were on and puts back what you typed.
+- In forms with several steps, your last answer before Next is remembered too, and files wait for the step that asks for them.
+- Your own name is no longer put where a form asks for somebody else, such as a village head or a pastor.
 - A zip or postal code you typed once is remembered for the next form.
 
 ## 1.4.1

@@ -166,7 +166,7 @@
     await evaluate('__nemi.rewind()');
     // Where the button goes when no question is chosen: the first one that is empty, or else the first one the AI wrote.
     var words = (await evaluate('__nemi.fields()') || []).filter(helps); v.ask = (words.filter(function (f) { return !f.value; })[0] || words[0] || {}).id;
-    v.filled = true; offer(v, null); v.act = 'show'; v.did = true; v.last = '';
+    v.filled = true; v.again = false; offer(v, null); v.act = 'show'; v.did = true; v.last = '';
     await count(v);
   }
   function accepts(a, name) { if (!a) return true; a = a.toLowerCase(); var ext = name.slice(name.lastIndexOf('.')).toLowerCase(); return a.indexOf(ext) >= 0 || a.indexOf('*/*') >= 0 || a.indexOf(mime(name)) >= 0 || a.indexOf('application/*') >= 0; }
@@ -186,7 +186,7 @@
     v.saved = v.saved || {}; v.typed = v.typed || {}; list.forEach(function (x) { v.typed[sign2(x)] = x; });
     var was = v.half || [], same = function (l, x) { return l.some(function (y) { return y.label === x.label && y.section === x.section && y.value === x.value; }); }, there = function (x) { return list.some(function (y) { return y.label === x.label && y.section === x.section; }); };
     v.half = list.filter(function (x) { return x.typing; }); // still being typed: kept once it stays the same for a second, or when its page goes away
-    Memory.keep(list.filter(function (x) { return all || !x.typing || same(was, x); }).concat(was.filter(function (x) { return !there(x) && !list.length; })), v.job).forEach(function (x) { v.saved[x.key] = x; });
+    Memory.keep(list.filter(function (x) { return all || !x.typing || same(was, x); }).concat(was.filter(function (x) { return !there(x); })), v.job).forEach(function (x) { v.saved[x.key] = x; });
   }
   function mime(n) { return /\.pdf$/i.test(n) ? 'application/pdf' : /\.docx$/i.test(n) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.doc$/i.test(n) ? 'application/msword' : /\.txt$/i.test(n) ? 'text/plain' : /\.png$/i.test(n) ? 'image/png' : /\.jpe?g$/i.test(n) ? 'image/jpeg' : 'application/octet-stream'; }
 
@@ -282,7 +282,8 @@
   });
   // Android stopped the page, mostly to save memory. The app opens it again, and the answers are put back.
   NB.on('jobDied', function () { var v = s; if (v) { v.again = v.auto = !v.grab; v.help = ''; v.here = null; v.turn++; v.page = null; v.filled = false; v.last = ''; v.act = ''; bar(t('b_died'), t('b_died_sub')); } });
-  NB.on('jobFailed', function () { if (s) { s.failed = true; s.act = 'retry'; bar(t('b_fail'), t('b_fail_sub'), t('b_retry')); } });
+  NB.on('jobFailed', function (e) { if (s) { s.failed = true; s.lost = e && /^https?:/.test(e.url || '') ? e.url : ''; // the page they were going to, not the first one
+    if (s.half && s.half.length) keep(s, s.half, true);  s.act = 'retry'; bar(t('b_fail'), t('b_fail_sub'), t('b_retry')); } });
   NB.on('mailto', function (e) {
     var v = s; if (!v || v.grab) return;
     var m = decodeURIComponent(e.url.replace(/^mailto:/i, '').split('?')[0]), sub = (e.url.match(/[?&]subject=([^&]*)/i) || [])[1];
@@ -300,7 +301,7 @@
       else if (v.act === 'again') { v.tries = (v.tries || 0) + 1; await fill(v, true); }
       else if (v.act === 'show') await show();
       else if (v.act === 'frame') await NB.call('jobGo', { url: v.frame });
-      else if (v.act === 'retry') { v.failed = false; await NB.call('jobGo', { url: v.url }); }
+      else if (v.act === 'retry') { v.failed = false; if (!v.grab && v.typed && Object.keys(v.typed).length) v.again = v.auto = true; await NB.call('jobGo', { url: v.lost || v.url }); }
       else if (v.act === 'way') await follow(v);
       else if (v.act === 'outside') { v.outside = v.page && v.page.url || v.url; NB.call('jobHide'); }
       else if (v.act === 'browser') { v.browser = true; NB.call('openUrl', { url: v.url }); NB.call('jobHide'); }

@@ -57,9 +57,9 @@
     ['letter', /\bcover(ing)? letter\b|\bmotivation letter\b|\bletter of (motivation|interest|application)\b/],
     ['languages', /\blanguages?\b/, /\b(program|coding|computer)|\b(fluent|proficien\w*) in (the )?\w+ language|^(do|can) you speak/],
     ['skills', /\b(key |core |relevant |your )?skills\b/, /\b(rate|how|describe|do you|excel|computer|level|enable|why|perform)\b/],
-    ['fullName', /\b(full|your|candidates?|applicants?|complete|legal) names?\b|^names?\b/, /\b(company|employer|school|user|referee|organi[sz]ation|of the|father|mother|institution)\b/]
+    ['fullName', /\b(full|your|candidates?|applicants?|complete|legal) names?\b|^names?\b/, /\b(company|employer|school|user|referee|organi[sz]ation|father|mother|institution)\b|\b(names? of|of the)\b(?! (the )?(applicant|candidate|person applying))/]
   ];
-  var OTHER_PERSON = /\brefer(ee|ence|rer)s?\b|\bnext of kin\b|\bemergency\b|\bguarantor\b|\bspouse\b|\bsupervisor\b|\bfather\b|\bmother\b|\bparent\b|\bguardian\b|\bline manager\b/;
+  var OTHER_PERSON = /\brefer(ee|ence|rer)s?\b|\bnext of kin\b|\bemergency\b|\bguarantor\b|\bspouse\b|\bsupervisor\b|\bfather\b|\bmother\b|\bparent\b|\bguardian\b|\bline manager\b|\b(husband|wife|brother|sister|uncle|aunt|witness|surety|landlord|headmaster|contact person)\b|\b(village|ward|district|community|religious|family) (head|leader)\b|\btraditional ruler\b/;
 
   // Employers who want the CV and the cover letter together: in one box, or as one file.
   var CV = '(?:cv|resume|r sum|curriculum vitae)s?', LETTER = '(?:(?:cover|covering|motivation|motivational|application) letters?|letters? of (?:motivation|interest|application))';

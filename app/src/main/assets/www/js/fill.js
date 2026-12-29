@@ -2,13 +2,13 @@
 // It never presses a submit, next or save button: there is no code here that clicks one.
 (function () {
   if (window.__nemi) return;
-  var fresh1 = [], fields = [], byId = {}, serial = 1, touched = new WeakSet(), known = new WeakMap(), state = { busy: false, step: '' };
+  var left = [], fresh1 = [], fields = [], byId = {}, serial = 1, touched = new WeakSet(), known = new WeakMap(), state = { busy: false, step: '' };
   var tick = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   function txt(s) { return String(s || '').replace(/[\s\u00a0]+/g, ' ').trim(); }
   var optional = {}; // questions the page itself calls optional
   function label(s) { var l = label0(s); if (/\(optional\)|\boptional\s*$/i.test(txt(s))) optional[l] = 1; return l; }
-  function label0(s) { return txt(txt(s).replace(/\*|\u2731|\((required|optional)\)|\brequired question\b/gi, ' ')).replace(/\s*[:\uff1a]\s*$/, '').slice(0, 400); }
+  function label0(s) { return txt(txt(s).replace(/\*|\u2731|\((required|optional)\)|\brequired question\b|\b(this (field|question|information) is|this is a) (required|mandatory)( (field|question))?\b\.?|\bplease (fill (in|out)|complete|answer) this (field|question)\b\.?/gi, ' ')).replace(/\s*[:\uff1a]\s*$/, '').slice(0, 400); }
 
   function roots() {
     var out = [];
@@ -23,6 +23,11 @@
     return out;
   }
   function win(el) { return el.ownerDocument.defaultView || window; }
+  // A box for a file is often hidden behind a button. But one that is hidden together with other questions belongs to a step that is not open yet.
+  function laterStep(el, holder) {
+    for (var p = el.parentElement; p && p !== holder; p = p.parentElement) if (win(p).getComputedStyle(p).display === 'none' && (p.querySelector('h1,h2,h3,h4,legend') || Array.prototype.some.call(p.querySelectorAll('input,select,textarea'), function (x) { return x !== el && x.type !== 'hidden'; }))) return true;
+    return false;
+  }
   function shown(el) {
     if (!el || !el.isConnected) return false;
     var r = el.getBoundingClientRect(), s = win(el).getComputedStyle(el);
@@ -143,7 +148,7 @@
         if (type === 'file') {
           var holder = shown(el) ? el : el.closest('label') || (el.labels && el.labels[0]) || el.parentElement;
           for (var k = 0; holder && !shown(holder) && k < 3; k++) holder = holder.parentElement;
-          if (!holder || !shown(holder)) return;
+          if (!holder || !shown(holder) || laterStep(el, holder)) return;
           var q = ownLabel(el), nr = near(el);
           if (!q || /^(attach|upload|browse|choose|select|drag|drop|add)\b.{0,40}$/i.test(q)) q = nr || q;
           var fg = el.closest('[role=group],fieldset,.field,.form-group'); // Greenhouse: the group carries "Resume/CV"
@@ -619,8 +624,16 @@
     ways: ways, wall: wall, checking: checking,
     // Answers the person gave themselves: what a field holds now, when neither we nor the page put it there.
     learned: function () {
-      return fields.filter(function (f) { return f.kind !== 'secret' && f.kind !== 'file' && f.kind !== 'tick' && f.el.isConnected; }).map(function (f) { return { label: f.label, section: f.section, value: read(f), was: f.wrote || '', first: touched.has(f.el) ? '' : f.first || '', kind: f.kind, type: f.type, options: (f.options || []).slice(0, 60), typing: document.activeElement === f.el && f.kind === 'text' }; })
-        .filter(function (x) { return x.value && x.value !== x.was && x.value !== x.first; });
+      var l = fields.filter(function (f) { return f.el.isConnected; }).map(answer).filter(own);
+      // An answer finished just before the page showed its next step is no longer among the fields.
+      return l.concat(left.filter(function (x) { return !fields.some(function (f) { return f.label === x.label && f.section === x.section; }); }));
     }
   };
+  function answer(f) { return { label: f.label, section: f.section, value: read(f), was: f.wrote || '', first: touched.has(f.el) ? '' : f.first || '', kind: f.kind, type: f.type, options: (f.options || []).slice(0, 60), typing: document.activeElement === f.el && f.kind === 'text' }; }
+  function own(x) { return !/^(secret|file|tick)$/.test(x.kind) && x.value && x.value !== x.was && x.value !== x.first; }
+  // On "change" a box is finished: the person has left it.
+  document.addEventListener('change', function (e) {
+    var f = e.isTrusted && fields.filter(function (x) { return x.el === e.target; })[0]; if (!f || f.kind !== 'text' && f.kind !== 'select') return;
+    var x = answer(f); x.typing = false; if (own(x)) left = left.filter(function (y) { return y.label !== x.label || y.section !== x.section; }).concat(x).slice(-60);
+  }, true);
 })();
