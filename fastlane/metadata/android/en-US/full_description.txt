@@ -1,0 +1,29 @@
+Qareer helps you find a job in Nigeria and apply for it from your phone. You do not need a laptop.
+
+Find a job
+• Jobs from several Nigerian job sites and company career pages in one list
+• Search by job, company or state
+• See why a job fits you, and what the employer asks for that you do not have yet
+• Job alerts, if you turn them on
+• Paste a job link or message you received, and Qareer reads it
+
+Make your CV and letter
+• Use the CV you have, or answer short questions if you have none
+• Tap what you did at work instead of typing it
+• A CV and cover letter for each job, as PDF or Word
+• Interview practice with likely questions
+
+Fill the form
+• Qareer fills in your details, attaches your CV and helps you write answers
+• Questions it cannot answer for you are shown in yellow
+• You check everything and press Submit yourself. Qareer never sends an application for you
+
+Your details stay on your phone
+• There is no Qareer account
+• Your name, phone number, email and address are not sent to the AI
+• You connect your own AI key, and you can also use Qareer without AI
+• You can delete everything with one button
+
+In English and Hausa. Qareer is open source, made by Halal Numeriq Limited.
+
+Qareer is not an employer or a recruitment agency, and is not connected to the job sites or companies it shows. It cannot promise you a job. AI can make mistakes, so read every answer before you send it. Never pay anyone to get a job.
