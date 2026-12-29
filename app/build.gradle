@@ -22,8 +22,8 @@ android {
         applicationId 'ng.com.halalnumeriq.qareer'
         minSdk 24
         targetSdk 36
-        versionCode 19
-        versionName '1.4.0'
+        versionCode 20
+        versionName '1.4.1'
         buildConfigField 'boolean', 'LIGHT', String.valueOf(light)
     }
     // The signing key is never in this repository. Put your own in signing.properties

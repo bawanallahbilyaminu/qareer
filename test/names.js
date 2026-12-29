@@ -7,11 +7,13 @@ const store = o => Object.assign({ v: 1, lang: 'en', aiOk: true, ais: ['google']
 (async () => {
   let sent = '';
   const S = await start({ store: store(), key: 'x'.repeat(30), aiReply: a => { const p = text(a); if (!/cover letter for this job/.test(p)) return say({ titles: [], jobs: [] }); sent = p;
-    return say({ headline: 'Field worker', summary: 'I work at [removed] Relief in Kano.', work: [{ i: 0, bullets: ['Visited homes for [removed] Relief'] }], skills: ['Report writing'], letter: ['I visit homes with [removed] Relief in Kano.', 'Before that I filed papers for Alhaji [removed], and [removed] I am ready. Write to [email].'], subject: 'KAN01, YOUR NAME', pitch: { why: 'I like it', hire: 'I can', about: 'I work' }, gaps: [] }); } });
+    return say({ headline: 'Field worker', summary: 'I work at [removed] Relief in Kano.', work: [{ i: 0, bullets: ['Visited homes for [removed] Relief'] }], skills: ['Report writing'], letter: ['I visit homes with [removed] Relief in Kano.', 'Before that I filed papers for Alhaji [removed], and [removed] I am ready. Write to [email].'], subject: 'KAN01, YOUR NAME', pitch: { why: 'I like it at Relief.', hire: 'I can work at [removed] Relief.', about: 'I work' }, gaps: [] }); } });
   await S.tap('Field Officer'); await S.tap('Prepare my application'); await S.until(async () => /are ready/.test(await S.text()), 'ready');
   const a = await S.ui.evaluate(() => Store.d.apps[0]);
   check('the AI does not see the name', sent && !/Musa|Sani/.test(sent), (sent.match(/.{20}(Musa|Sani).{20}/) || [])[0]);
   check('the name goes back where it belongs', /with Musa Relief in Kano/.test(a.letter) && /for Alhaji Sani/.test(a.letter), a.letter); check('no mark is left', !/\[\w+\]/.test(JSON.stringify(a)) && !/ ,|  /.test(a.letter), a.letter); check('the same in the CV', /homes for Musa Relief/.test(a.cvText), a.cvText);
+  check('at the end of a sentence too', a.pitch.hire === 'I can work at Musa Relief.', a.pitch.hire);
+  check('a mark the AI dropped comes back too', a.pitch.why === 'I like it at Musa Relief.', a.pitch.why);
   check('the subject carries their own name', a.subject === 'KAN01, Musa Sani', a.subject); check('no employer in the advert, none in the letter', !/Reputable|Openings/.test(a.letter), a.letter);
   const f = await S.ui.evaluate(l => l.map(Match.firm), ['UNICEF', 'Refine Concepts (3 Openings)', 'Solution Impact Global Resources - 3 Openings', 'a Reputable Hospitality Company - TeamAce Limited', 'an Indigenous Non-Profit Organization (4 Openings)', 'A Plus Schools', 'Action Against Hunger', 'DT Global \u2013 Kenya', '', 'African Union']);
   check('employers as a letter writes them', JSON.stringify(f) === JSON.stringify(['UNICEF', 'Refine Concepts', 'Solution Impact Global Resources', 'TeamAce Limited', '', 'A Plus Schools', 'Action Against Hunger', 'DT Global \u2013 Kenya', '', 'African Union']), f);

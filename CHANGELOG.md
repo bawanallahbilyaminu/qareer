@@ -1,5 +1,10 @@
 # What is new
 
+## 1.4.1
+- CVs and letters stay closer to your facts. Time in one kind of work is no longer mixed with other jobs, a certificate is not called a licence, and you are not given a title you do not have.
+- When an agency hires for its client, the letter says so.
+- An employer whose name contains your own name is always written in full.
+
 ## 1.4.0
 - Word files. When an advert or a form takes only Word, Qareer sends or uploads a Word CV and letter. You can also save any CV or letter as a Word file.
 - If the app closes while you are typing your details, what you typed is still there when you come back.

@@ -6,5 +6,5 @@ const { start } = require('./harness'), G = require('./gemini'), P = require('./
   const a = await S.ui.evaluate(() => { const a = Store.d.apps[0]; return a && { subject: a.subject, letter: a.letter, gaps: a.gaps, pitch: a.pitch, cv: a.cv }; }), s = Math.round((Date.now() - t) / 1000);
   for (const f in S.files) fs.writeFileSync(out + '/' + who + '-' + (/Letter/.test(f) ? 'letter' : 'cv') + '.pdf', S.files[f]);
   const run = (f, ...a) => S.ui.evaluate((f, a) => AI[f](...a, Store.d.me).catch(e => ({ err: e.code + ' ' + (e.detail || e.message) })), f, a), [n, q] = await Promise.all([run('needs', job), run('questions', job)]);
-  fs.writeFileSync(out + '/' + who + '.json', JSON.stringify({ s, a, n, q }, null, 1)); console.log(who, s + ' s', S.errors); await S.stop();
+  fs.writeFileSync(out + '/' + who + '.raw.json', JSON.stringify(G.log, null, 1)); fs.writeFileSync(out + '/' + who + '.json', JSON.stringify({ s, a, n, q }, null, 1)); console.log(who, s + ' s', S.errors); await S.stop(); process.exit();
 })().catch(e => { console.log('FAIL ' + who + ' ' + e.message.slice(0, 600)); process.exit(1); });
