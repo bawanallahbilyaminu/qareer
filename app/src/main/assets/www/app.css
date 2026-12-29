@@ -88,7 +88,7 @@ textarea.in{min-height:120px;line-height:1.45}
 .progress{height:6px;border-radius:3px;background:var(--line);margin:4px 20px 14px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--mango)}
 .paper{display:block;width:100%;background:#fff;border-radius:10px;border:1px solid var(--line);margin-bottom:12px}
-.thumb{height:240px;height:min(300px,32vh);overflow:hidden;border-radius:14px;border:1px solid var(--line);background:#fff;margin:16px 0 4px}
+.thumb{height:180px;height:max(120px,min(300px,calc(100vh - 540px)));overflow:hidden;border-radius:14px;border:1px solid var(--line);background:#fff;margin:16px 0 4px}
 .thumb canvas{width:100%;display:block}
 .wait{padding:70px 24px;text-align:center}
 .dots{display:inline-flex;margin-bottom:22px}

@@ -657,6 +657,7 @@
   // ---------- showing PDFs ----------
   async function pages(box, name, max) {
     if (!box) return;
+    await window.LIBS; // still loading just after the app starts
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
     var doc = await pdfjsLib.getDocument({ data: Cv.bytes(await NB.call('fileRead', { name: name })), isEvalSupported: false }).promise;
     for (var p = 1; p <= Math.min(doc.numPages, max); p++) {
@@ -833,7 +834,7 @@
 
   // ---------- start ----------
   (async function () {
-    ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
+    window.LIBS = ['vendor/fflate.js', 'vendor/pdf.min.js', 'vendor/jspdf.umd.min.js'].reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var e = document.createElement('script'); e.src = src; e.onload = e.onerror = r; document.body.appendChild(e); }); }); }, new Promise(function (r) { setTimeout(r, 50); }));
     await Store.load();
     home('jobs');
     await X.takeFound(); D().openAt = Date.now(); Store.save(); list();

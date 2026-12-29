@@ -3,7 +3,7 @@
   function bytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 
   async function pdfText(u) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    await window.LIBS; pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
     // isEvalSupported off: a harmful font inside a PDF must not be able to run code.
     var doc = await pdfjsLib.getDocument({ data: u, isEvalSupported: false, disableFontFace: true }).promise, out = [];
     for (var p = 1; p <= Math.min(doc.numPages, 12); p++) {
@@ -149,7 +149,7 @@
       var u = bytes(file.data), n = file.name.toLowerCase(), t = '';
       try {
         if (u[0] === 0x25 && u[1] === 0x50) t = await pdfText(u);
-        else if (u[0] === 0x50 && u[1] === 0x4b) t = docxText(u);
+        else if (u[0] === 0x50 && u[1] === 0x4b) { await window.LIBS; t = docxText(u); }
         else if (/\.txt$/.test(n) || file.type === 'text/plain') t = new TextDecoder().decode(u);
       } catch (e) { console.warn('cv not readable', e); }
       t = tidy(t);

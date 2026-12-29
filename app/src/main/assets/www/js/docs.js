@@ -60,7 +60,7 @@
   function span(a, b, now) { var x = when(a), y = now ? 'Present' : when(b); return x && y ? x + ' \u2013 ' + y : x || y; }
   function name(me) { return [me.first, me.middle, me.last].filter(Boolean).join(' '); }
   async function fresh(title, me) {
-    var f = await loadFonts(), d = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    await window.LIBS; var f = await loadFonts(), d = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
     d.addFileToVFS('r.ttf', f[0]); d.addFont('r.ttf', 'Noto', 'normal'); d.addFileToVFS('b.ttf', f[1]); d.addFont('b.ttf', 'Noto', 'bold');
     d.setProperties({ title: title, author: name(me) });
     return new Page(d);
@@ -131,6 +131,7 @@
     letter: async function (me, job, text) { var p = await fresh('Cover letter', me); note(p, me, job, text); return out(p); },
     // what: 'cv', 'letter' or 'both'. Saved beside the PDF with the same name; gives back the name.
     word: async function (app, what) {
+      await window.LIBS;
       var me = Store.d.me, p = new Word(), n = (what === 'cv' ? app.cv : what === 'letter' ? app.letterFile : app.letterFile.replace(/-Letter-(?=[^/]*$)/, '-CV-and-Letter-')).replace(/\.pdf$/, '.docx');
       if (what === 'both' && !/-CV-and-Letter-/.test(n)) n = 'CV-and-' + n;
       if (what !== 'cv') note(p, me, app.job, app.letter); if (what === 'both') p.page(); if (what !== 'letter') write(p, me, app.w || {});
