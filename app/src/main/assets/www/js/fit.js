@@ -52,7 +52,10 @@
 
   // What the person is, worked out once until their details change.
   var last = '', who = null;
+  var hot = null; // asked for every job in the list: the details are compared once, not hundreds of times
   function person(me) {
+    if (hot === me) return who;
+    hot = me; Promise.resolve().then(function () { hot = null; });
     var key = JSON.stringify([me.edu, me.work, me.skills, me.wants, me.alike, me.relocate, me.stateHome, me.nysc, me.languages]);
     if (key === last) return who;
     last = key; var wants = me.wants || [], work = (me.work || []).map(function (w) { return w.title || ''; }), course = (me.edu || []).map(function (e) { return e.course || ''; });
@@ -72,7 +75,7 @@
   function check(j) {
     var me = Store.d.me, text = (j.title + '\n' + (j.text || j.brief || '')).replace(/how to apply[\s\S]*$/i, ''), yes = [], no = [], has = [], miss = [];
     if (!me.first || !me.last) return null;
-    var top = Match.topEdu(me), want = minEdu(j.education || (text.match(/[^\n]*\b(degree|b\.?sc|hnd|ond|ssce|waec|bachelor|master|diploma|o'? ?level|nce)\b[^\n]*/gi) || []).join('\n'));
+    var top = Match.topEdu(me), want = minEdu(j.education || text.split('\n').filter(function (x) { return /\b(degree|b\.?sc|hnd|ond|ssce|waec|bachelor|master|diploma|o'? ?level|nce)\b/i.test(x); }).join('\n'));
     if (want) { var have = top ? Match.eduKind(top) : ''; if (have && Match.RANK.indexOf(have) <= Match.RANK.indexOf(want)) { yes.push(t('t_edu', top.qual)); has.push('edu'); } else { no.push(t('m_edu', Match.QUAL[want])); if (have) miss.push('edu'); } }
     if (/\bnysc\b|youth service/i.test(text)) { if (me.nysc === 'done' || me.nysc === 'exempt') yes.push(t('t_nysc')); else if (me.nysc !== 'none') { no.push(t('m_nysc')); miss.push('nysc'); } }
     if (j.states && j.states.length && !j.many) { if (j.states.indexOf(me.stateHome) >= 0) yes.push(t('t_live', me.stateHome)); else no.push(t('m_place', j.states.slice(0, 3).join(', '))); }
