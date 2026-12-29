@@ -1,5 +1,12 @@
 # What is new
 
+## 1.5.0
+- No CV yet? Tap what you did at work and what you can do, for 20 kinds of work, in English or Hausa. You type much less, and you can change every line.
+- "I still work here" can be read again after you choose it.
+- Qareer fills more kinds of forms: names split into first and last, dates picked from a calendar, menus with no question beside them, and "State" under an address or an origin heading.
+- The job list opens faster on cheap phones.
+- A zip or postal code you typed once is remembered for the next form.
+
 ## 1.4.1
 - CVs and letters stay closer to your facts. Time in one kind of work is no longer mixed with other jobs, a certificate is not called a licence, and you are not given a title you do not have.
 - When an agency hires for its client, the letter says so.

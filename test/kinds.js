@@ -20,7 +20,7 @@ const WANT = {
       await S.event('jobClosed'); await S.sleep(300); await S.ui.evaluate(() => { const b = [...document.querySelectorAll('#sheet button')].find(x => /Not yet/.test(x.textContent)); if (b) b.click(); }); for (let i = 0; i < 4 && !await S.ui.evaluate(() => !!document.querySelector('nav') && document.querySelector('nav').offsetHeight > 0); i++) { await S.ui.evaluate(() => NB.back()); await S.sleep(200); }
     }
     if (n === 0) { const q = S.ai.map(a => a.body).join(' '); if (process.env.SHOW) console.log((q.match(/QUESTIONS:[\s\S]{0,1500}/) || [''])[0]);
-      const r = await S.ui.evaluate(() => [Match.keyOf({ label: 'State', section: 'Origin', kind: 'text' }), Match.keyOf({ label: 'State', section: 'Contact address', kind: 'text' }), Match.keyOf({ label: 'State', section: '', kind: 'text' }), Match.keyOf({ label: 'Address Line 2', section: '', kind: 'text' })]); check('"State" alone follows its heading', r.join() === 'stateOrigin,stateHome,,follow', r); }
+      const r = await S.ui.evaluate(() => [Match.keyOf({ label: 'State', section: 'Origin', kind: 'text' }), Match.keyOf({ label: 'State', section: 'Contact address', kind: 'text' }), Match.keyOf({ label: 'State', section: '', kind: 'text' }), Match.keyOf({ label: 'Address Line 2', section: '', kind: 'text' })]); check('"State" alone follows its heading', r.join() === 'stateOrigin,stateHome,,code', r); }
     check('no errors ' + n, !S.errors.length, S.errors); await S.stop();
   }));
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

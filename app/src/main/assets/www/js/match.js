@@ -116,7 +116,7 @@
     if (/^(any )?(other|further|additional) (comments?|remarks?|information|notes?)\b/.test(l)) return 'follow';
     if (/\b(birth|dob)\b/.test(l) && /\b(day|month|year|dd|mm|yyyy)$/.test(l) && !/(dd|mm).{0,2}(mm|dd|yy)/.test(l)) return 'dobPart';
     if (OTHER_PERSON.test(l) || OTHER_PERSON.test(s)) return 'other';
-    if (/\b(address )?line ?[23]\b|^address ?[23]$|\bzip\b|\bpostal code\b|\barea code\b/.test(l)) return 'follow'; // the second line of an address, and codes most people here do not use
+    if (/\b(address )?line ?[23]\b|^address ?[23]$|\bzip\b|\bpostal code\b|\barea code\b/.test(l)) return 'code'; // the second line of an address, and codes most people here do not use
     // "State" alone: the words above it say which one.
     if (/^(your )?(state|region|province|county)( ?\/ ?(state|province|region|county))*$/.test(l)) { if (/origin|indigen/.test(s)) return 'stateOrigin'; if (l.indexOf('/') > 0 || /residen|address|location|contact|\bliv(e|ing)\b/.test(s)) return 'stateHome'; }
     for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(l) && !(RULES[i][2] && RULES[i][2].test(l))) return RULES[i][0];
@@ -389,7 +389,7 @@
         if (f.value && (f.done || f.touched || f.kind !== 'select' && f.kind !== 'drop')) return;
         var key = keyOf(f);
         if (key === 'never') { out.danger = true; out.need.push(f); return; }
-        if (key !== 'consent' && key !== 'private' && key !== 'follow' && !PAPER[key] && key !== 'yourself' && (Open.kind(f) || f.type === 'textarea' && f.label.length > 120)) { // a whole paragraph is never a question for one word from the profile // "Why are you applying for this role?" is not a question about the role's name
+        if (key !== 'consent' && key !== 'private' && key !== 'follow' && key !== 'code' && !PAPER[key] && key !== 'yourself' && (Open.kind(f) || f.type === 'textarea' && f.label.length > 120)) { // a whole paragraph is never a question for one word from the profile // "Why are you applying for this role?" is not a question about the role's name
           var mine = Memory.recall(f, ctx.job), ms = mine && fit(f, shape(f, { text: mine.text, check: true }));
           if (ms) out.plan.push(ms); else out.ask.push(f);
           return;
@@ -398,7 +398,8 @@
         // What they answered themselves the last time a form asked this comes first.
         var old = f.kind === 'file' || f.kind === 'tick' ? null : Memory.recall(f, ctx.job);
         if (key === 'private') { var ps = old && shape(f, { text: old.text, wants: [old.text], many: old.text.split('; '), check: true }); if (ps) out.plan.push(ps); else out.need.push(f); return; }
-        if (key === 'follow') { if (f.required) out.need.push(f); return; } // "If yes, explain": depends on another answer
+        if (key === 'code' && old) { var cs = shape(f, { text: old.text, wants: [old.text], check: true }); if (cs) { out.plan.push(cs); return; } }
+        if (key === 'follow' || key === 'code') { if (f.required) out.need.push(f); return; } // "If yes, explain": depends on another answer
         if (f.kind === 'file') { out.files.push({ f: f, what: { fileCv: 'cv', fileLetter: 'letter', fileBoth: 'both' }[key] || '' }); return; }
         var a = null, s = null, mem = old && { text: old.text, wants: [old.text], many: old.text.split('; '), check: !old.sure };
         if (mem && old.sure) s = fit(f, shape(f, mem));
