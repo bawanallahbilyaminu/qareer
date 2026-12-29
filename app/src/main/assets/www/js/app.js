@@ -251,7 +251,7 @@
       return '<div class="screen white">' + head((a.step + 1) + ' / ' + STEPS.length) + '<div class="progress"><i style="width:' + (100 * (a.step + 1) / STEPS.length) + '%"></i></div><div class="body">' + (a.note ? '<div class="soft">' + h(a.note) + (a.again ? btn(t('cv_again'), function () { return aiAgain(a, key); }, 'second') : '') + '</div>' : '') + section(key) + '</div>'
         + '<div class="foot">' + btn(t(a.step === STEPS.length - 1 ? 'done' : 'next'), function () {
           var bad = keep(key); if (bad) { toast(bad); return; }
-          if (a.step < STEPS.length - 1) { go('quiz', { step: a.step + 1, job: a.job }); return; }
+          if (a.step < STEPS.length - 1) { go('quiz', { step: a.step + (key === 'edu' && noNysc() ? 2 : 1), job: a.job }); return; }
           Store.flush();
           stack = stack.filter(function (x) { return x.name !== 'quiz' && x.name !== 'start'; });
           if (!stack.length) stack = [{ name: 'jobs' }];
@@ -430,6 +430,12 @@
   function flip() { D().lang = D().lang === 'ha' ? 'en' : 'ha'; Store.save(); draw(true); }
 
   // ---------- the person's details ----------
+  // NYSC is only for people with a degree or an HND. The others are not asked.
+  function noNysc() {
+    var m = D().me, l = (m.edu || []).map(Match.eduKind).filter(Boolean), out = l.length > 0 && !l.some(function (k) { return /^(phd|msc|pgd|bsc|hnd)$/.test(k); });
+    if (out && !m.nysc) { m.nysc = 'none'; m.nyscAuto = 1; } else if (!out && m.nyscAuto) { m.nysc = ''; delete m.nyscAuto; }
+    return out && m.nysc === 'none';
+  }
   var STEPS = ['name', 'home', 'about', 'edu', 'nysc', 'work', 'skills', 'goal'];
   function edit(key) { go('edit', { key: key }); }
   function fld(id, label, val, o) {
@@ -456,7 +462,7 @@
     if (key === 'home') return o + fld('stateHome', 'stateHome', m.stateHome, { list: Places.states }) + fld('city', 'city', m.city, { cap: 'words' }) + fld('address', 'address', m.address, { cap: 'words' }) + fld('stateOrigin', 'stateOrigin', m.stateOrigin, { list: Places.states }) + '<div id="lgabox">' + lga(m.stateOrigin, m.lga) + '</div>';
     if (key === 'about') return o + opts('gender', 'gender', m.gender, [['female', t('female')], ['male', t('male')]]) + fld('dob', 'dob', m.dob, { type: 'date', max: Jobs.iso(new Date()) }) + opts('marital', 'marital', m.marital, ['single', 'married', 'divorced', 'widowed'].map(function (x) { return [x, t(x)]; }));
     if (key === 'nysc') return o + '<div data-opt="nysc" role="group">' + ['done', 'serving', 'exempt', 'notyet', 'none'].map(function (x) { return '<button class="opt" style="display:block;width:calc(100% - 8px);min-height:56px;margin-top:12px;border-radius:16px;font-size:17px" data-v="' + x + '" aria-pressed="' + (m.nysc === x) + '">' + h(t('ny_' + x)) + '</button>'; }).join('') + '</div>' + fld('nyscYear', 'nyscYear', m.nyscYear, { mode: 'numeric', hint: t('optional') });
-    if (key === 'skills') return o + fld('skills', 'skills', (m.skills || []).join(', '), { area: true, hint: t('skills_hint') }) + '<div id="cando">' + tapList(Duties.skills(m, m.skills || [])) + '</div>' + fld('languages', 'languages', (m.languages || []).join(', '), { cap: 'words' }) + fld('certs', 'certs', (m.certs || []).join('\n'), { area: true, hint: t('certs_hint') });
+    if (key === 'skills') return o + fld('skills', 'skills', (m.skills || []).join(', '), { area: true, hint: t('skills_hint') }) + '<div id="cando">' + tapList(Duties.skills(m, m.skills || [])) + '</div>' + fld('languages', 'languages', (m.languages || []).join(', '), { cap: 'words' }) + '<div id="speak">' + tapList(Duties.languages(m.languages || [])) + '</div>' + fld('certs', 'certs', (m.certs || []).join('\n'), { area: true, hint: t('certs_hint') });
     if (key === 'goal') return o + fld('wants', 'wants', (m.wants || []).join(', '), { cap: 'words', hint: t('wants_hint') }) + '<div class="opts" id="sug">' + Fit.suggest(m).map(function (x) { return '<button class="opt sug" type="button">+ ' + h(x) + '</button>'; }).join('') + '</div>'
       + opts('relocate', 'relocate', m.relocate, [['yes', t('yes')], ['no', t('no')]]) + fld('like', 'like_q', m.like, { area: true, hint: t('like_hint') }) + fld('proud', 'proud_q', m.proud, { area: true, hint: t('proud_hint') });
     if (key === 'more') return o + fld('salary', 'salary', m.salary) + fld('notice', 'notice', m.notice) + fld('whatsapp', 'whatsapp', m.whatsapp, { type: 'tel' }) + fld('linkedin', 'linkedin', m.linkedin, { type: 'url' }) + fld('website', 'website', m.website, { type: 'url' }) + fld('nin', 'nin', m.nin, { mode: 'numeric', hint: t('nin_hint') });
@@ -496,6 +502,7 @@
     var so = document.getElementById('f_stateOrigin'); if (so) so.addEventListener('change', function () { document.getElementById('lgabox').innerHTML = lga(so.value, ''); });
     var sg = document.getElementById('sug'); if (sg) sg.addEventListener('click', function (e) { var b = e.target.closest('.sug'), i = document.getElementById('f_wants'); if (!b) return; i.value = split(i.value).concat(b.textContent.slice(2)).join(', '); b.parentNode.removeChild(b); });
     var cd = document.getElementById('cando'); if (cd) cd.addEventListener('click', function (e) { var b = e.target.closest('.tapin'); if (b) tapIn(b, 'f_skills', ', '); });
+    var sp = document.getElementById('speak'); if (sp) sp.addEventListener('click', function (e) { var b = e.target.closest('.tapin'); if (b) tapIn(b, 'f_languages', ', '); });
     var r = document.getElementById('rows');
     if (r && key === 'work') r.addEventListener('input', function (e) { // the list follows the job title
       var n = /^f_title(\d+)$/.exec(e.target.id), x = n && drafts[+n[1]], box = n && r.querySelector('[data-duty="' + n[1] + '"]'); if (box) box.innerHTML = duty({ title: e.target.value, now: x && x.now, tasks: val('tasks' + n[1]) });
@@ -542,11 +549,11 @@
       m.first = val('first'); m.middle = val('middle'); m.last = val('last'); m.phone = /^0\d{10}$/.test(l) ? l : p; m.email = e;
     } else if (key === 'home') ['stateHome', 'city', 'address', 'stateOrigin', 'lga'].forEach(function (k) { m[k] = val(k); });
     else if (key === 'about') { m.gender = optVal('gender'); m.dob = val('dob'); m.marital = optVal('marital'); }
-    else if (key === 'nysc') { m.nysc = optVal('nysc'); m.nyscYear = val('nyscYear'); }
+    else if (key === 'nysc') { delete m.nyscAuto; m.nysc = optVal('nysc'); m.nyscYear = val('nyscYear'); }
     else if (key === 'skills') { m.skills = split(val('skills')); m.languages = split(val('languages')); m.certs = val('certs').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
     else if (key === 'more') { ['salary', 'notice', 'whatsapp', 'linkedin', 'website'].forEach(function (k) { m[k] = val(k); }); m.nin = val('nin').replace(/\D/g, ''); }
     else if (key === 'goal') { m.wants = split(val('wants')).slice(0, 5); m.like = val('like'); m.proud = val('proud'); m.relocate = optVal('relocate'); if (!m.wants.length) m.alike = []; D().goalAsked = true; }
-    else m[key] = readRows(key);
+    else { m[key] = readRows(key); if (key === 'edu') noNysc(); }
     untype(); Store.save();
     return '';
   }

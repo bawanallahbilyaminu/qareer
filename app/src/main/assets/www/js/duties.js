@@ -78,6 +78,7 @@
     TRADES: T, ANY: ANY,
     // Duties to tap for one job. Nothing until the job has a title.
     tasks: function (w) { return w.title ? chips((find(w.title) || [0, ANY[0]])[1], String(w.tasks || '').split('\n'), !!w.now) : []; },
+    languages: function (have) { return chips([['English', 'Turanci'], ['Hausa', 'Hausa'], ['Yoruba', 'Yarbanci'], ['Igbo', 'Igbo'], ['Pidgin', 'Pidgin'], ['Fulfulde', 'Fulatanci'], ['Kanuri', 'Kanuri'], ['Arabic', 'Larabci']], have, true); },
     // The same sentence after "I still work here" was changed. Only sentences that were tapped are touched.
     retell: function (w) {
       var all = []; T.forEach(function (r) { all = all.concat(r[1]); }); all = all.concat(ANY[0]);

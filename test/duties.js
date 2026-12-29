@@ -17,5 +17,12 @@ const { start, check } = require('./harness');
   await js(() => { Store.d.lang = 'en'; }); const cv = await js(() => { const all = []; Duties.TRADES.concat([[0].concat(Duties.ANY)]).forEach(r => r[1].concat(r[2]).forEach(x => { if (x.length !== 2 || !x[0] || !x[1]) all.push(x); })); return all; }); check('every line has two languages', !cv.length, cv);
   const T = { 'Hospital cleaner': /Cleaned rooms/, 'Shop keeper': /Served customers/, 'POS agent': /paid out cash/, 'Phone repairer': /Repaired computers or phones/, 'Computer teacher': /Taught pupils/, 'Fashion designer': /Sewed/, 'Security guard at bank': /Watched the gate/, 'Civil servant': /Worked with a team/, 'Call centre agent': /answered calls/ };
   const bad = await js(T => T.filter(([k, re]) => !Duties.tasks({ title: k }).some(c => new RegExp(re).test(c.text))).map(x => x[0]), Object.entries(T).map(([k, r]) => [k, r.source])); check('the right list for each job', !bad.length, bad);
+  // Someone with only an SSCE is not asked about NYSC; someone who adds a degree is.
+  const at = () => js(() => (document.querySelector('.body h1') || {}).innerText), back = async () => { await js(() => document.querySelector('.screen button').click()); await S.sleep(200); }, next = async () => { await S.tap('Next'); await S.sleep(200); };
+  await js(() => { Store.d.me = {}; Store.d.skipAi = true; Store.save(); NB.event('go', { to: 'jobs' }); }); await S.tap('Add your CV'); await S.sleep(200); if (/connect/i.test(await at())) { await S.tap('Skip for now'); await S.sleep(200); } await S.tap('ask me questions'); await S.sleep(200);
+  await S.set('f_first', 'Musa'); await S.set('f_last', 'Example'); await next(); await next(); await next(); check('education step', /education/i.test(await at()), await at());
+  await S.set('f_qual0', 'SSCE'); await next(); check('no NYSC question after SSCE', /work/i.test(await at()) && await js(() => Store.d.me.nysc) === 'none', await at());
+  await back(); await S.set('f_qual0', 'B.Sc.'); await next(); check('NYSC question after a degree', /NYSC/.test(await at()) && !await js(() => Store.d.me.nysc), await at());
+  await next(); await next(); await tapc('Hausa'); await tapc('English'); check('languages by tapping', await v('f_languages') === 'Hausa, English', await v('f_languages'));
   check('no errors', !S.errors.length, S.errors); await S.stop();
 })().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });

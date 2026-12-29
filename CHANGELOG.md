@@ -2,6 +2,7 @@
 
 ## 1.5.0
 - No CV yet? Tap what you did at work and what you can do, for 20 kinds of work, in English or Hausa. You type much less, and you can change every line.
+- People whose certificate has no NYSC are not asked about it, and languages can be tapped.
 - "I still work here" can be read again after you choose it.
 - Qareer fills more kinds of forms: names split into first and last, dates picked from a calendar, menus with no question beside them, and "State" under an address or an origin heading.
 - The job list opens faster on cheap phones.
