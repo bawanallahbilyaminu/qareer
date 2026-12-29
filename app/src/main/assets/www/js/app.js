@@ -34,7 +34,7 @@
   function back() {
     if (!sheet.hidden) { closeSheet(); return true; }
     if (is('help')) { helped(''); return true; }
-    if (stack.length > 1) { stack.pop(); draw(); return true; }
+    if (stack.length > 1) { if (is('edit')) { untype(); Store.save(); } stack.pop(); draw(); return true; }
     if (stack[0].name !== 'jobs') { home('jobs'); return true; }
     return false;
   }
@@ -247,7 +247,7 @@
 
     quiz: function (a, s) {
       var key = STEPS[a.step];
-      s.after = function () { bind(key); };
+      s.after = function () { bind(key); typedBefore(key); };
       return '<div class="screen white">' + head((a.step + 1) + ' / ' + STEPS.length) + '<div class="progress"><i style="width:' + (100 * (a.step + 1) / STEPS.length) + '%"></i></div><div class="body">' + (a.note ? '<div class="soft">' + h(a.note) + (a.again ? btn(t('cv_again'), function () { return aiAgain(a, key); }, 'second') : '') + '</div>' : '') + section(key) + '</div>'
         + '<div class="foot">' + btn(t(a.step === STEPS.length - 1 ? 'done' : 'next'), function () {
           var bad = keep(key); if (bad) { toast(bad); return; }
@@ -260,7 +260,7 @@
         }) + '</div></div>';
     },
     edit: function (a, s) {
-      s.after = function () { bind(a.key); };
+      s.after = function () { bind(a.key); typedBefore(a.key); };
       return '<div class="screen white">' + head(t('me_title')) + '<div class="body">' + section(a.key) + '</div><div class="foot">' + btn(t('save'), function () { var old = JSON.parse(JSON.stringify(D().me)), bad = keep(a.key); if (!bad) forgetOld(old); if (bad) { toast(bad); return; } Store.flush(); toast(t('saved')); back(); if (/^(home|goal|work|edu)$/.test(a.key)) refresh(false); }) + '</div></div>';
     },
 
@@ -493,6 +493,27 @@
       if (b.hasAttribute('data-add')) { var l = r.querySelectorAll('[data-row]'); l[l.length - 1].scrollIntoView({ block: 'start' }); }
     });
   }
+  // A cheap phone closes the app the moment another one is opened. What was typed on a details screen is kept, and shown again.
+  var typed = 0;
+  function typing(e) {
+    var s = stack[stack.length - 1], key = s && (s.name === 'edit' ? s.arg.key : s.name === 'quiz' ? STEPS[s.arg.step] : ''); if (!key || !e.target.closest('.body')) return;
+    clearTimeout(typed); typed = setTimeout(function () {
+      if (stack[stack.length - 1] !== s) return;
+      var x = { key: key, step: s.name === 'quiz' ? s.arg.step : -1, at: Date.now(), v: {}, o: {} };
+      if (document.getElementById('rows')) { readRows(key); x.rows = JSON.parse(JSON.stringify(drafts)); }
+      else { document.querySelectorAll('[id^="f_"]').forEach(function (i) { x.v[i.id] = i.value; }); document.querySelectorAll('[data-opt]').forEach(function (b) { x.o[b.getAttribute('data-opt')] = optVal(b.getAttribute('data-opt')); }); }
+      D().typing = x; Store.save();
+    }, 400);
+  }
+  ['input', 'change', 'click'].forEach(function (n) { document.addEventListener(n, typing); });
+  function typedBefore(key) {
+    var x = D().typing; if (!x || x.key !== key) return;
+    if (x.rows) { drafts = x.rows; document.getElementById('rows').innerHTML = rowHtml(key); return; }
+    if (x.v.f_stateOrigin !== undefined && document.getElementById('lgabox')) document.getElementById('lgabox').innerHTML = lga(x.v.f_stateOrigin, x.v.f_lga);
+    for (var k in x.v) { var i = document.getElementById(k); if (i) i.value = x.v[k]; }
+    document.querySelectorAll('[data-opt] [data-v]').forEach(function (b) { var n = b.parentNode.getAttribute('data-opt'); if (x.o[n] !== undefined) b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === x.o[n])); });
+  }
+  function untype() { clearTimeout(typed); delete D().typing; }
   // Saves one section. Returns a message when something must be corrected.
   function keep(key) {
     var m = D().me;
@@ -509,7 +530,7 @@
     else if (key === 'more') { ['salary', 'notice', 'whatsapp', 'linkedin', 'website'].forEach(function (k) { m[k] = val(k); }); m.nin = val('nin').replace(/\D/g, ''); }
     else if (key === 'goal') { m.wants = split(val('wants')).slice(0, 5); m.like = val('like'); m.proud = val('proud'); m.relocate = optVal('relocate'); if (!m.wants.length) m.alike = []; D().goalAsked = true; }
     else m[key] = readRows(key);
-    Store.save();
+    untype(); Store.save();
     return '';
   }
   // A detail changed here must win over an older answer from a form.
@@ -622,6 +643,9 @@
   function slim(j) { var x = {}; ['id', 'src', 'site', 'sample', 'title', 'org', 'where', 'states', 'remote', 'closes', 'url', 'apply', 'text', 'brief', 'salary', 'opened'].forEach(function (k) { if (j[k] !== undefined) x[k] = j[k]; }); return x; }
   function aiFailed(j, e) {
     console.warn('ai: ' + e.code + ' ' + String(e.detail || e.message).slice(0, 200));
+    if (e.back && AI.linked().length === 1) { // used up for the day: trying again would only disappoint
+      openSheet('<h2>' + h(errText(e)) + '</h2><div style="margin-top:18px">' + btn(t('ai_without'), function () { sheetEnd = null; closeSheet(); return make(j, false); }) + btn(t('ai_second'), function () { sheetEnd = null; closeSheet(); go('ai', { job: j }); }, 'second') + '</div>'); return;
+    }
     openSheet('<h2>' + h(errText(e)) + '</h2><div style="margin-top:18px">' + btn(e.code === 'badkey' || e.code === 'nokey' || e.code === 'blocked' ? t('ai_title') : t('try_again'), function () { sheetEnd = null; closeSheet(); if (/key|blocked/.test(e.code)) { go('ai', { job: j, p: e.who || 'google' }); } else return make(j, true); }) + btn(t('ai_without'), function () { sheetEnd = null; closeSheet(); return make(j, false); }, 'plain') + '</div>');
   }
 
@@ -728,7 +752,7 @@
 
   // ---------- backup and delete ----------
   async function backup() {
-    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; delete d.update; delete d.count; delete d.alerts; d.jobs = { at: 0, list: [] };
+    var d = JSON.parse(JSON.stringify(D())); d.aiOk = false; d.ais = []; d.models = null; d.aiModels = {}; delete d.typing; delete d.update; delete d.count; delete d.alerts; d.jobs = { at: 0, list: [] };
     var files = {}, names = d.apps.reduce(function (a, x) { return a.concat([x.cv, x.letterFile]); }, d.cv ? [d.cv.file] : []);
     for (var i = 0; i < names.length; i++) { try { files[names[i]] = await NB.call('fileRead', { name: names[i] }); } catch (e) { /* a missing file is left out */ } }
     var s = JSON.stringify({ app: 'qareer', v: 1, data: d, files: files }), u = new TextEncoder().encode(s), b = ''; for (var k = 0; k < u.length; k += 8192) b += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
@@ -810,6 +834,7 @@
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail); else if (r.go) follow(r.go);
+    else if (D().typing && Date.now() - D().typing.at < 86400000) { var ty = D().typing; if (is('jobs') && stack.length === 1) { if (ty.step >= 0) go('quiz', { step: ty.step }); else { home('me'); go('edit', { key: ty.key }); } toast(t('typed_kept')); } } else untype();
     refresh(false).catch(fail); look(); countMe();
     if ((D().alerts || {}).on) NB.call('alerts', { on: true, quiet: true, name: t('al_t') }).then(function (x) { if (!x.on) { D().alerts.on = false; Store.save(); } }, function () {});
   })().catch(fail);
