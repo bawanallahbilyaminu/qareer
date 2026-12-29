@@ -82,7 +82,7 @@
     else if (j.remote) yes.push(t('t_remote'));
     else if (abroad(j)) no.push(t('m_place', abroad(j)));
     var ex = (j.experience || '').match(/(\d+)/) || text.match(/(?:at least|minimum(?: of)?|not less than|over)?\s*\(?(\d{1,2})\)?\s*(?:\+|(?:-|\u2013|to)\s*\d{1,2})?\s*(?:years?|yrs)\b[^.\n]{0,40}(?:experience|work)/i);
-    if (ex && +ex[1] <= 20) { var m = Match.months(me); if (m !== null && m >= +ex[1] * 12) { yes.push(t('t_exp')); has.push('exp'); } else { no.push(t('m_exp', ex[1])); miss.push('exp'); } }
+    if (ex && +ex[1] <= 20) { var m = Match.months(me); if (m !== null && m >= +ex[1] * 12) { yes.push(t('t_exp')); has.push('exp'); } else { no.push(+ex[1] === 1 ? t('m_exp1') : t('m_exp', ex[1])); miss.push('exp'); } }
     var l = LANGS.filter(function (x) { return new RegExp('\\b' + x + '\\b', 'i').test(text); }), mine = (me.languages || []).join(' ').toLowerCase(), k = l.filter(function (x) { return mine.indexOf(x.toLowerCase()) >= 0; }), nk = l.filter(function (x) { return k.indexOf(x) < 0; });
     if (k.length) yes.push(t('t_lang', k.join(', '))); if (nk.length) { no.push(t('m_lang', nk.join(', '))); miss.push('lang'); }
     var sk = (me.skills || []).filter(function (x) { return x.length > 2 && new RegExp('(^|[^a-z])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])', 'i').test(text); }).slice(0, 4);
