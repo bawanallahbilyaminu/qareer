@@ -1,6 +1,12 @@
 // Turns a question on a form into the person's own answer, without AI. Whatever it cannot answer is
 // left for the AI (work questions) or for the person (promises, private questions, anything unsure).
 (function () {
+  // The employer's name as a letter should carry it: no "(4 Openings)", and nothing at all when the advert hides the name behind "a Reputable Company".
+  function firm(s) {
+    s = String(s || '').replace(' (not real)', '').replace(/\s*[-\u2013(]*\s*\d+ (openings?|positions?|vacanc(y|ies)|slots?)\)?/ig, '').trim();
+    if (!/^(an? (reputable|renowned|reputed|leading|indigenous|fast|growing|new|well|top|major|large|big|private|multi\S*|foreign|nigerian|confidential|standard|prestigious|international|non\S*|\w+ing|\w+-\w+)\b|our client|confidential|anonymous|undisclosed|not disclosed)/i.test(s)) return s;
+    var m = s.match(/\s[-\u2013]\s([^-\u2013]{3,60})$/); return m ? m[1].trim() : '';
+  }
   function norm(s) { return String(s || '').toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9+&/.:%\u0253\u0257\u0199\u01b4]+/g, ' ').trim(); }
 
   // [key, pattern, not-pattern]. First match wins, so narrow ones come first.
@@ -360,7 +366,7 @@
   }
 
   window.Match = {
-    oneFile: oneFile, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
+    oneFile: oneFile, firm: firm, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
     // Sorts the page's questions: plan = ready answers, ask = for the AI, need = only the person can answer.
     plan: function (fields, me, ctx) {
       var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };

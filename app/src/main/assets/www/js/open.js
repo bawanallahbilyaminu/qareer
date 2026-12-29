@@ -42,7 +42,7 @@
   function own(s, lead) { s = end(String(s || '').replace(/\s*\n+\s*/g, '. ').replace(/\.\.+/g, '.')); if (!s) return ''; return /^(i|my|we|as|when|while|in|during|at)\b/i.test(s) ? cap(s) : lead + s.charAt(0).toLowerCase() + s.slice(1); }
 
   function parts(k, me, job) {
-    var org = String(job.org || '').replace(' (not real)', ''), title = /^\d+ jobs/.test(job.title || '') ? 'this position' : job.title ? 'the ' + job.title.replace(/\s*[:(|].*$/, '').replace(/\s+/g, ' ').trim() + ' position' : 'this position';
+    var org = Match.firm(job.org), title = /^\d+ jobs/.test(job.title || '') ? 'this position' : job.title ? 'the ' + job.title.replace(/\s*[:(|].*$/, '').replace(/\s+/g, ' ').trim() + ' position' : 'this position';
     var like = own(me.like, 'I like this kind of work because '), did = own(me.proud, 'One thing I did well: '), near = Fit.near(job, me);
     if (k === 'weak') return []; // Only the person can say this truthfully.
     if (k === 'story') return did ? [did] : [];

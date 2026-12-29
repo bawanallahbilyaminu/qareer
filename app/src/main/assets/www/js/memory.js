@@ -59,7 +59,7 @@
       var d = Store.d, out = []; d.answerJob = d.answerJob || {};
       list.forEach(function (x) {
         if (!allowed(x)) return;
-        var k = keyFor(x), org = String(job && job.org || '').replace(' (not real)', '');
+        var k = keyFor(x), org = Match.firm(job && job.org);
         out.push({ key: k, label: x.label, value: x.value });
         if (d.answers[k] === x.value) return;
         d.answers[k] = x.value; delete d.answerJob[k];
@@ -78,7 +78,7 @@
       if (!hit || !allowed({ label: f.label, value: a[hit], section: f.section, options: f.options })) return null;
       var text = a[hit], was = (d.answerJob || {})[hit];
       if (was) {
-        var now = [String(job && job.org || '').replace(' (not real)', ''), job && job.title || ''];
+        var now = [Match.firm(job && job.org), job && job.title || ''];
         for (var i = 0; i < 2; i++) if (was[i]) { if (!now[i]) return null; text = text.replace(new RegExp(was[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), function () { return now[i]; }); }
       }
       return { text: text, sure: sure && !was };

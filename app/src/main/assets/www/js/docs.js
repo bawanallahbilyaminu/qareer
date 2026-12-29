@@ -100,7 +100,7 @@
       var p = await fresh('Cover letter', me);
       p.font(true, 14, BLUE); p.text(name(me)); p.font(false, 9.5, SOFT); p.text(Docs.contact(me)); p.y += 6;
       p.font(false, 11); var d = new Date(); p.text(d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear()); p.y += 3;
-      if (job.org) { p.text('The Hiring Manager'); p.text(job.org.replace(' (not real)', '')); p.y += 4; }
+      p.text('The Hiring Manager'); if (Match.firm(job.org)) p.text(Match.firm(job.org)); p.y += 4;
       text.split(/\n{2,}/).forEach(function (q) { var h = /^Application for /.test(q) && q.length < 160; p.font(h, 11); q.split('\n').forEach(function (l) { p.text(l); }); p.y += 3.4; });
       return out(p);
     },
@@ -108,7 +108,7 @@
     plainLetter: function (me, job) {
       function brief(x) { if (x.length <= 110) return x; var c = x.slice(0, 110).lastIndexOf(','); return c > 35 ? x.slice(0, c) : x.slice(0, x.slice(0, 110).lastIndexOf(' ')).replace(/\s+(and|or|of|for|the|a|to|with|in|by|from|that)$/i, ''); } // long duties belong in the CV
       var e = Match.topEdu(me), w = (me.work || [])[0], a = [], ny = me.nysc === 'done' ? 'I have completed my NYSC.' : me.nysc === 'exempt' ? 'I have an NYSC exemption certificate.' : '';
-      a.push('I am writing to apply for the position of ' + job.title + (job.org ? ' at ' + job.org.replace(' (not real)', '') : '') + '.');
+      a.push('I am writing to apply for the position of ' + job.title + (Match.firm(job.org) ? ' at ' + Match.firm(job.org) : '') + '.');
       var b = [];
       if (e) b.push((Match.unfinished(e) ? 'I am studying for ' : 'I hold ') + (/^(hnd|ond|ssce|m)/i.test(e.qual) ? 'an ' : 'a ') + e.qual + (e.course ? ' in ' + e.course : '') + (e.school ? ' from ' + e.school : '') + '.');
       if (ny) b.push(ny);

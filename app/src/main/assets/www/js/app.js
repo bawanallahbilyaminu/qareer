@@ -12,7 +12,8 @@
     if (r && r.catch) r.catch(fail);
   });
   function fail(e) { console.error(e && (e.stack || e.message) || e); toast(errText(e)); }
-  function errText(e) { var c = e && e.code; return t({ badkey: 'e_badkey', nokey: 'e_badkey', blocked: 'e_badkey', nomodel: 'e_badkey', offline: 'e_offline', quota: AI.linked().length > 1 ? 'e_quota2' : 'e_quota', policy: 'e_policy', credit: 'e_credit', busy: 'e_busy', empty: 'e_busy', refused: 'e_busy' }[c] || 'oops'); }
+  function clock(d) { var n = d.getHours(); return (n % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + (n < 12 ? ' am' : ' pm'); }
+  function errText(e) { var c = e && e.code; if (c === 'quota' && e.back && AI.linked().length === 1) return t('e_day', clock(new Date(e.back))); return t({ badkey: 'e_badkey', nokey: 'e_badkey', blocked: 'e_badkey', nomodel: 'e_badkey', offline: 'e_offline', quota: AI.linked().length > 1 ? 'e_quota2' : 'e_quota', policy: 'e_policy', credit: 'e_credit', busy: 'e_busy', empty: 'e_busy', refused: 'e_busy' }[c] || 'oops'); }
   var toastTimer; function toast(m) { var b = document.getElementById('toast'); b.textContent = m; b.className = 'on'; clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.className = ''; }, 4200); b.stale = 0; }
   function hideOld() { var b = document.getElementById('toast'); if (b.stale) b.className = ''; b.stale = 1; } // a note belongs to the screen it was shown on, or the one right after it
 
@@ -604,11 +605,11 @@
       if (!j.opened && !j.sample && Jobs.SOURCES[j.src]) { try { await Jobs.open(j); } catch (e) { /* the short advert will do */ } }
       if (useAi && D().cv && !D().cv.ai) { try { if (await readAgain()) toast(t('cv_fixed')); } catch (e) { console.warn('cv again: ' + (e.code || e.message)); } }
       if (useAi) { try { w = await AI.tailor(j, me); if (w.letter.length) paras = w.letter; } catch (e) { stack.pop(); draw(); aiFailed(j, e); return; } }
-      var letter = Docs.letterText(me, j, paras || Docs.plainLetter(me, j)), was = appFor(j), id = was ? was.id : 'a' + Date.now(), base = Docs.fileName(me, 'CV'), n = (j.org || j.title).replace(/\(.*?\)/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      var letter = Docs.letterText(me, j, paras || Docs.plainLetter(me, j)), was = appFor(j), id = was ? was.id : 'a' + Date.now(), base = Docs.fileName(me, 'CV'), n = (Match.firm(j.org) || j.title).replace(/\(.*?\)/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (n.length > 26) n = n.slice(0, 27).replace(/-[^-]*$/, '').slice(0, 26);
       // Employers see these names, so they stay clean. A number is added only when two jobs share an employer.
       var tag = n; for (var k = 2; D().apps.some(function (a) { return a.job.id !== j.id && a.tag === tag; }); k++) tag = n + '-' + k;
-      var app = { id: id, tag: tag, job: slim(j), state: 'ready', made: Jobs.iso(new Date()), ai: !!useAi, letter: letter, cvText: Docs.cvText(me, w), subject: w.subject || '', pitch: w.pitch, gaps: w.gaps, cv: base.replace(/-CV\.pdf$/, '-CV-' + tag + '.pdf'), letterFile: base.replace(/-CV\.pdf$/, '-Letter-' + tag + '.pdf') };
+      var app = { id: id, tag: tag, job: slim(j), state: 'ready', made: Jobs.iso(new Date()), ai: !!useAi, letter: letter, cvText: Docs.cvText(me, w), subject: (w.subject || '').replace(/[\[(<]?\b(YOUR|FULL|APPLICANT'?S?)( FULL)? NAME\b[\])>]?/gi, [me.first, me.last].filter(Boolean).join(' ')), pitch: w.pitch, gaps: w.gaps, cv: base.replace(/-CV\.pdf$/, '-CV-' + tag + '.pdf'), letterFile: base.replace(/-CV\.pdf$/, '-Letter-' + tag + '.pdf') };
       if (was) ['state', 'sent', 'status', 'when', 'chased', 'talk', 'one', 'useOwn'].forEach(function (k) { if (was[k] !== undefined) app[k] = was[k]; }); // made again: what happened to it stays
       await NB.call('fileSave', { name: app.cv, data: await Docs.cv(me, w) });
       await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(me, j, letter) });

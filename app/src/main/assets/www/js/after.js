@@ -22,7 +22,7 @@
     past: function (a) { return a.status === 'talk' && !!a.when && new Date(a.when.length > 10 ? a.when : a.when + 'T18:00') < new Date(); },
     // A short message in English. The person reads it, changes it and sends it.
     message: function (a, me) {
-      var j = a.job, what = 'the ' + j.title + (/\b(position|role|job|recruitment)\b/i.test(j.title) ? '' : ' position') + (j.org ? ' at ' + j.org.replace(/\s*\(.*?\)/g, '') : ''), end = '\n\nYours faithfully,\n' + name(me) + (me.phone ? '\n' + me.phone : '');
+      var j = a.job, what = 'the ' + j.title + (/\b(position|role|job|recruitment)\b/i.test(j.title) ? '' : ' position') + (Match.firm(j.org) ? ' at ' + Match.firm(j.org).replace(/\s*\(.*?\)/g, '') : ''), end = '\n\nYours faithfully,\n' + name(me) + (me.phone ? '\n' + me.phone : '');
       if (After.past(a)) return { subject: 'Thank you: interview for ' + j.title, body: 'Dear Hiring Manager,\n\nThank you for the interview for ' + what + ' on ' + longDate(a.when.slice(0, 10)) + '. I enjoyed learning more about the work, and I am still very interested in it.\n\nPlease let me know if you need anything else from me.' + end };
       return { subject: 'My application for ' + j.title, body: 'Dear Hiring Manager,\n\nI applied for ' + what + (a.sent ? ' on ' + longDate(a.sent) : '') + '. I am still very interested in this job.\n\nPlease, is there any news about the next step? I am happy to send anything else you need.\n\nThank you for your time.' + end };
     },
