@@ -389,6 +389,7 @@
       if (d.cv) o += '<button class="row2' + (app.useOwn ? ' on' : '') + '" role="switch" aria-checked="' + !!app.useOwn + '"' + on(function () { app.useOwn = !app.useOwn; Store.save(); draw(true); }) + '><div><div class="strong">' + h(t('use_own')) + '</div><div class="v">' + h(d.cv.name) + '</div></div><span class="sw"><i></i></span></button>';
       // One file with both, for employers who ask for that. On by itself when the advert says so.
       var asked = Match.oneFile(j.text), one = wantsOne(app);
+      if (Match.wordFile(j.text)) o += '<button class="row2' + (wantsWord(app) ? ' on' : '') + '" role="switch" aria-checked="' + wantsWord(app) + '"' + on(function () { app.word = !wantsWord(app); Store.save(); draw(true); }) + '><div><div class="strong">' + h(t('word_file')) + '</div><div class="v">' + h(t('word_asked')) + '</div></div><span class="sw"><i></i></span></button>';
       o += '<button class="row2' + (one ? ' on' : '') + '" role="switch" aria-checked="' + one + '"' + on(function () { app.one = !one; Store.save(); draw(true); }) + '><div><div class="strong">' + h(t('one_file')) + '</div><div class="v">' + h(t(asked ? 'one_asked' : 'one_sub')) + '</div></div><span class="sw"><i></i></span></button>';
       if (one) o += btn(t('one_read'), async function () { if (!await joined(app)) return toast(t('one_fail')); if (app.useOwn && !app.bothOwn) toast(t('one_notown')); go('view', { id: app.id, what: 'both' }); }, 'second');
       if ((app.gaps || []).length) o += '<div class="soft"><div class="strong">' + h(t('gaps')) + '</div>' + app.gaps.map(function (x) { return '<div class="grey">' + h(x) + '</div>'; }).join('') + '<div class="small" style="margin-top:6px">' + h(t('gaps_sub')) + '</div></div>';
@@ -402,9 +403,12 @@
     view: function (a, s) {
       var app = find(a.id), cv = a.what !== 'letter', name = a.what === 'both' ? app.both : cv ? app.cv : app.letterFile;
       s.after = function () { if (cv) pages(document.getElementById('pp'), name, 99); };
+      // What was just typed is in every copy that is saved.
+      async function keep() { var b = document.getElementById('lt'); if (!b) return; app.letter = b.value.trim(); await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(D().me, app.job, app.letter) }); Store.save(); }
       return '<div class="screen white">' + head(t(a.what === 'both' ? 'f_both' : cv ? 'f_cv' : 'f_letter')) + '<div class="body">' + (cv ? '<div id="pp"></div>' : '<label class="fld" style="margin-top:4px">' + h(t('letter_edit')) + '<textarea class="in" id="lt" style="min-height:56vh">' + h(app.letter) + '</textarea></label>') + '</div><div class="foot">'
-        + (cv ? btn(t('done'), back) : btn(t('save'), async function () { app.letter = document.getElementById('lt').value.trim(); await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(D().me, app.job, app.letter) }); Store.save(); toast(t('saved')); back(); }))
-        + btn(t('save_copy'), async function () { if (await NB.call('fileExport', { name: name })) toast(t('saved')); }, 'plain') + '</div></div>';
+        + (cv ? btn(t('done'), back) : btn(t('save'), async function () { await keep(); toast(t('saved')); back(); }))
+        + btn(t('save_copy'), async function () { await keep(); if (await NB.call('fileExport', { name: name })) toast(t('saved')); }, 'plain')
+        + btn(t('save_word'), async function () { await keep(); if (await NB.call('fileExport', { name: await Docs.word(app, a.what || 'cv') })) toast(t('saved')); Store.save(); }, 'plain') + '</div></div>';
     },
     copy: function (a) {
       var app = find(a.id), m = D().me, e = Match.topEdu(m) || {}, w = (m.work || [])[0] || {};
@@ -631,7 +635,7 @@
       if (n.length > 26) n = n.slice(0, 27).replace(/-[^-]*$/, '').slice(0, 26);
       // Employers see these names, so they stay clean. A number is added only when two jobs share an employer.
       var tag = n; for (var k = 2; D().apps.some(function (a) { return a.job.id !== j.id && a.tag === tag; }); k++) tag = n + '-' + k;
-      var app = { id: id, tag: tag, job: slim(j), state: 'ready', made: Jobs.iso(new Date()), ai: !!useAi, letter: letter, cvText: Docs.cvText(me, w), subject: (w.subject || '').replace(/[\[(<]?\b(YOUR|FULL|APPLICANT'?S?)( FULL)? NAME\b[\])>]?/gi, [me.first, me.last].filter(Boolean).join(' ')), pitch: w.pitch, gaps: w.gaps, cv: base.replace(/-CV\.pdf$/, '-CV-' + tag + '.pdf'), letterFile: base.replace(/-CV\.pdf$/, '-Letter-' + tag + '.pdf') };
+      var app = { id: id, tag: tag, job: slim(j), state: 'ready', made: Jobs.iso(new Date()), ai: !!useAi, letter: letter, cvText: Docs.cvText(me, w), subject: (w.subject || '').replace(/[\[(<]?\b(YOUR|FULL|APPLICANT'?S?)( FULL)? NAME\b[\])>]?/gi, [me.first, me.last].filter(Boolean).join(' ')), w: { headline: w.headline, summary: w.summary, work: w.work, skills: w.skills }, pitch: w.pitch, gaps: w.gaps, cv: base.replace(/-CV\.pdf$/, '-CV-' + tag + '.pdf'), letterFile: base.replace(/-CV\.pdf$/, '-Letter-' + tag + '.pdf') };
       if (was) ['state', 'sent', 'status', 'when', 'chased', 'talk', 'one', 'useOwn'].forEach(function (k) { if (was[k] !== undefined) app[k] = was[k]; }); // made again: what happened to it stays
       await NB.call('fileSave', { name: app.cv, data: await Docs.cv(me, w) });
       await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(me, j, letter) });
@@ -667,6 +671,7 @@
   function preview(app) { pages(document.getElementById('pv'), app.useOwn && /\.pdf$/.test(D().cv.file) ? D().cv.file : app.cv, 1).catch(function (e) { console.warn('preview: ' + e.message); }); }
 
   // ---------- the CV and letter as one file ----------
+  function wantsWord(app) { return app.word === undefined ? Match.wordFile(app.job.text) : app.word; }
   function wantsOne(app) { return app.one === undefined ? Match.oneFile(app.job.text) : app.one; }
   // Made again each time from the two files, so a changed letter or another CV is always in it.
   async function joined(app) {
@@ -704,13 +709,14 @@
   async function sendMail(app, to, subject) {
     var d = D(), files = [app.useOwn && d.cv ? d.cv.file : app.cv, app.letterFile];
     if (wantsOne(app) && await joined(app)) { files = [app.both]; if (app.useOwn && !app.bothOwn) toast(t('one_notown')); }
+    if (wantsWord(app)) { var one = files.length === 1, own = app.useOwn && d.cv; if (one && own) toast(t('one_notown')); files = one ? [await Docs.word(app, 'both')] : [own ? d.cv.file : await Docs.word(app, 'cv'), await Docs.word(app, 'letter')]; Store.save(); }
     var ok = await NB.call('email', { to: to, subject: subject || app.subject || t0('Application for ' + app.job.title), body: app.letter.replace(/\n\nApplication for [^\n]+\n/, '\n'), files: files });
     if (!ok) { toast(t('mail_none')); go('copy', { id: app.id }); return; }
     openSheet('<h2>' + h(t('q_sent_mail')) + '</h2><div style="margin-top:18px">' + btn(t('q_yes'), function () { sent(app); if (app.job.sample) { d.practiceDone = true; Store.save(); } closeSheet(); home('applied'); }) + btn(t('q_no'), closeSheet, 'second') + '</div>');
   }
   function t0(s) { return s; }
   function sent(app) { app.state = 'sent'; app.sent = Jobs.iso(new Date()); Store.save(); }
-  async function drop(app) { D().apps = D().apps.filter(function (a) { return a !== app; }); await NB.call('fileDelete', { name: app.cv }); await NB.call('fileDelete', { name: app.letterFile }); if (app.both) await NB.call('fileDelete', { name: app.both }); Store.save(); draw(true); }
+  async function drop(app) { D().apps = D().apps.filter(function (a) { return a !== app; }); await NB.call('fileDelete', { name: app.cv }); await NB.call('fileDelete', { name: app.letterFile }); for (var i = 0, l = (app.words || []).concat(app.both || []); i < l.length; i++) await NB.call('fileDelete', { name: l[i] }); Store.save(); draw(true); }
 
   // ---------- a job the person found somewhere else ----------
   async function incoming(text) {

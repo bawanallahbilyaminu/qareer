@@ -699,7 +699,9 @@ public class MainActivity extends Activity {
         JSONArray names = a.optJSONArray("files");
         for (int i = 0; names != null && i < names.length(); i++) files.add(Docs.uri(names.getString(i)));
         Intent i = new Intent(files.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
-        i.setType("application/pdf");
+        boolean pdf = true;
+        for (int n = 0; names != null && n < names.length(); n++) pdf &= names.getString(n).endsWith(".pdf");
+        i.setType(pdf ? "application/pdf" : "*/*");
         i.putExtra(Intent.EXTRA_EMAIL, new String[]{a.getString("to")});
         i.putExtra(Intent.EXTRA_SUBJECT, a.optString("subject"));
         i.putExtra(Intent.EXTRA_TEXT, a.optString("body"));

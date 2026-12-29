@@ -109,6 +109,7 @@
       }
       for (var i = 0; i < plan.files.length; i++) {
       var x = plan.files[i], name = x.what === 'cv' ? v.app.useOwn && d.cv ? d.cv.file : v.app.cv : x.what === 'letter' ? v.app.letterFile : x.what === 'both' ? v.app.both : '';
+      if (name && !(v.app.useOwn && x.what === 'cv') && accepts(x.f.accept, 'x.docx') && (!accepts(x.f.accept, name) || (v.app.word === undefined ? Match.wordFile(v.job.text) || Match.wordFile('cv ' + (x.f.section || '') + ' ' + x.f.label) : v.app.word))) name = await Docs.word(v.app, x.what);
       if (!name || !accepts(x.f.accept, name)) { plan.need.push(x.f); continue; }
       if (x.f.value) continue;
       var data = await NB.call('fileRead', { name: name });

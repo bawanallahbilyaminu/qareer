@@ -80,6 +80,16 @@
     return false;
   }
 
+  // Does an advert want a Word file and no PDF?
+  function wordFile(text) {
+    var s = String(text || '').toLowerCase().replace(/\s+/g, ' '), re = /(\b(ms|microsoft)[\s-]*word|\bword)[\s-]+(format|document|file|doc|version)\b|\.docx?\b[\s-]*(format|file)?/g, m;
+    while ((m = re.exec(s))) {
+      var before = s.slice(Math.max(0, m.index - 110), m.index), after = s.slice(m.index + m[0].length, m.index + m[0].length + 45);
+      if (/\b(cv|cvs|resume|r\u00e9sum\u00e9|curriculum|letter|applications?|statement)\b/.test(before) && !/\bpdf\b/.test(before + after) && !/\b(not|never|knowledge|proficien\w*|skills?|abilit\w*|experience)\b/.test(before.slice(-60))) return true;
+    }
+    return false;
+  }
+
   // "State your notice period" is an instruction, not a question about a state.
   function verbs(l) { return l.replace(/\b(kindly |please )?state (your|the|why|how|any|if|whether|when|what|which|clearly|briefly|below|here|in|a|all|expected|current|preferred)\b(?! of (origin|residence))/g, '$2'); }
   // "Make reference to your results" and "reference number" are not about a referee.
@@ -366,7 +376,7 @@
   }
 
   window.Match = {
-    oneFile: oneFile, firm: firm, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
+    oneFile: oneFile, wordFile: wordFile, firm: firm, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
     // Sorts the page's questions: plan = ready answers, ask = for the AI, need = only the person can answer.
     plan: function (fields, me, ctx) {
       var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };

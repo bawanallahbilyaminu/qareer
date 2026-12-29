@@ -30,6 +30,31 @@
     pair: function (a, b) { if (!/^[A-Z ()&]+$/.test(this.l[this.l.length - 1])) this.l.push(''); this.l.push(a + (b ? ' (' + b + ')' : '')); },
     head: function (s) { this.l.push('', s.toUpperCase()); }
   };
+  // The same again as a Word file (a zip with the text in XML), for employers who accept nothing else.
+  function Word() { this.b = []; this.y = 0; this.s = { size: 10.5, bold: false, color: INK }; }
+  function xml(s) { return String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  Word.prototype = {
+    room: function () {},
+    font: function (bold, size, color) { this.s = { size: size, bold: bold, color: color || INK }; },
+    run: function (s, o) { o = o || this.s; return '<w:r><w:rPr>' + (o.bold ? '<w:b/>' : '') + '<w:color w:val="' + o.color.map(function (n) { return ('0' + n.toString(16)).slice(-2); }).join('') + '"/><w:sz w:val="' + Math.round(o.size * 2) + '"/></w:rPr><w:t xml:space="preserve">' + xml(s) + '</w:t></w:r>'; },
+    para: function (inner, extra, after) { this.b.push('<w:p><w:pPr>' + (extra || '') + '<w:spacing w:before="' + Math.round(this.y * 56.7) + '" w:after="' + (after || 0) + '" w:line="276" w:lineRule="auto"/>' + (this.ind || '') + '</w:pPr>' + inner + '</w:p>'); this.y = 0; this.ind = ''; },
+    text: function (s) { this.para(this.run(s)); },
+    bullet: function (s) { this.ind = '<w:ind w:left="340" w:hanging="260"/>'; this.para(this.run('\u2022') + '<w:r><w:tab/></w:r>' + this.run(s), '<w:tabs><w:tab w:val="left" w:pos="340"/></w:tabs>', 30); },
+    pair: function (a, b, size) { this.para(this.run(a, { size: size, bold: true, color: INK }) + (b ? '<w:r><w:tab/></w:r>' + this.run(b, { size: 9.5, bold: false, color: SOFT }) : ''), '<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="9860"/></w:tabs>'); },
+    head: function (s) { this.y += 3.4; this.para(this.run(s, { size: 11.5, bold: true, color: BLUE }), '<w:pStyle w:val="Heading1"/><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="C8CDE6"/></w:pBdr>', 80); },
+    page: function () { this.b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); this.y = 0; },
+    file: function (title, author) {
+      var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = 'application/vnd.openxmlformats-officedocument.wordprocessingml.', u = function (s) { return new TextEncoder().encode(H + s); };
+      var z = fflate.zipSync({
+        '[Content_Types].xml': u('<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="' + M + 'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' + M + 'styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'),
+        '_rels/.rels': u('<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="' + NS + 'package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'),
+        'word/_rels/document.xml.rels': u('<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+        'word/styles.xml': u('<w:styles xmlns:w="' + NS + 'wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style></w:styles>'),
+        'docProps/core.xml': u('<cp:coreProperties xmlns:cp="' + NS + 'package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + xml(title) + '</dc:title><dc:creator>' + xml(author) + '</dc:creator></cp:coreProperties>'),
+        'word/document.xml': u('<w:document xmlns:w="' + NS + 'wordprocessingml/2006/main"><w:body>' + this.b.join('') + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>')
+      }), s = ''; for (var i = 0; i < z.length; i += 8192) s += String.fromCharCode.apply(null, z.subarray(i, i + 8192)); return btoa(s);
+    }
+  };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function when(s) { var m = String(s || '').match(/^(\d{4})(?:-(\d\d))?/); return m ? (m[2] ? MON[m[2] - 1] + ' ' : '') + m[1] : ''; }
   function span(a, b, now) { var x = when(a), y = now ? 'Present' : when(b); return x && y ? x + ' \u2013 ' + y : x || y; }
@@ -77,6 +102,13 @@
     if ((me.refs || []).length) me.refs.forEach(function (r) { p.text([r.name, r.role, r.org, r.phone, r.email].filter(Boolean).join(', ')); }); else p.text('Available on request');
   }
 
+  function note(p, me, job, text) {
+    p.font(true, 14, BLUE); p.text(name(me)); p.font(false, 9.5, SOFT); p.text(Docs.contact(me)); p.y += 6;
+    p.font(false, 11); var d = new Date(); p.text(d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear()); p.y += 3;
+    p.text('The Hiring Manager'); if (Match.firm(job.org)) p.text(Match.firm(job.org)); p.y += 4;
+    text.split(/\n{2,}/).forEach(function (q) { var h = /^Application for /.test(q) && q.length < 160; p.font(h, 11); q.split('\n').forEach(function (l) { p.text(l); }); p.y += 3.4; });
+  }
+
   window.Docs = {
     name: name,
     fileName: function (me, what) { return (name({ first: me.first, last: me.last }) || 'My').replace(/[^\w\u00c0-\u024f\u0253\u0257\u0199\u01b4\u0181\u018a\u0198\u01b3\u1e00-\u1eff]+/g, '-').replace(/^-|-$/g, '') + '-' + what + '.pdf'; },
@@ -96,13 +128,14 @@
     letterText: function (me, job, paras) {
       return 'Dear Hiring Manager,\n\nApplication for ' + job.title + '\n\n' + paras.join('\n\n') + '\n\nYours faithfully,\n' + name(me);
     },
-    letter: async function (me, job, text) {
-      var p = await fresh('Cover letter', me);
-      p.font(true, 14, BLUE); p.text(name(me)); p.font(false, 9.5, SOFT); p.text(Docs.contact(me)); p.y += 6;
-      p.font(false, 11); var d = new Date(); p.text(d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear()); p.y += 3;
-      p.text('The Hiring Manager'); if (Match.firm(job.org)) p.text(Match.firm(job.org)); p.y += 4;
-      text.split(/\n{2,}/).forEach(function (q) { var h = /^Application for /.test(q) && q.length < 160; p.font(h, 11); q.split('\n').forEach(function (l) { p.text(l); }); p.y += 3.4; });
-      return out(p);
+    letter: async function (me, job, text) { var p = await fresh('Cover letter', me); note(p, me, job, text); return out(p); },
+    // what: 'cv', 'letter' or 'both'. Saved beside the PDF with the same name; gives back the name.
+    word: async function (app, what) {
+      var me = Store.d.me, p = new Word(), n = (what === 'cv' ? app.cv : what === 'letter' ? app.letterFile : app.letterFile.replace(/-Letter-(?=[^/]*$)/, '-CV-and-Letter-')).replace(/\.pdf$/, '.docx');
+      if (what === 'both' && !/-CV-and-Letter-/.test(n)) n = 'CV-and-' + n;
+      if (what !== 'cv') note(p, me, app.job, app.letter); if (what === 'both') p.page(); if (what !== 'letter') write(p, me, app.w || {});
+      await NB.call('fileSave', { name: n, data: p.file(what === 'letter' ? 'Cover letter' : name(me) + ' CV', name(me)) });
+      app.words = (app.words || []).filter(function (x) { return x !== n; }).concat(n); return n;
     },
     // A letter from the person's facts alone, for when there is no AI key.
     plainLetter: function (me, job) {

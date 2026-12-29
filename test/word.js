@@ -1,0 +1,40 @@
+// Employers who take only Word files: the CV and letter as .docx, by form, by email and saved by hand.
+const { start, check, ME } = require('./harness'), fs = require('fs'), { execFileSync } = require('child_process'), today = new Date().toISOString().slice(0, 10);
+const U = n => 'https://careers.example.com/word/' + n, page = b => `<html><head><title>Apply</title></head><body><main><h1>Apply for this job</h1><form><div class=field><label for=n>Full name</label><input id=n type=text></div>${b}<button type=button onclick="window.SENT=1">Submit</button></form></main></body></html>`;
+const file = (id, l, a) => `<div class=field><label for=${id}>${l}</label><input type=file id=${id} ${a || ''}></div>`;
+const PAGES = {
+  [U(1)]: page(file('f', 'Upload your CV *', 'accept=".doc,.docx"') + file('g', 'Cover letter', 'accept=".doc,.docx"')),
+  [U(2)]: page(file('f', 'Upload your CV *', 'accept=".pdf,.doc,.docx"')),
+  [U(3)]: page(file('f', 'Upload your CV in Microsoft Word format *')),
+  [U(4)]: page(file('f', 'Upload your CV *'))
+};
+const WORD = 'We need a field officer. Send your CV and cover letter in Microsoft Word format to jobs@example.com.', ONE = 'Send your CV and cover letter as one MS Word document to jobs@example.com.';
+const J = (n, text, apply) => ({ id: 'j' + n, src: 'link', title: 'Field Officer ' + n, org: 'Example & Sons <' + n + '>', where: 'Kano', states: ['Kano'], date: today, url: U(n), text, opened: true, apply: apply || { type: 'form', url: U(n), email: '' } }), mail = { type: 'email', email: 'jobs@example.com', url: '' };
+const JOBS = [J(1, 'We need a field officer. Send your CV.'), J(2, 'Applicants need MS Word skills.'), J(3, 'Send your CV.'), J(4, WORD), J(5, WORD, mail), J(6, ONE, mail), J(7, 'Send your CV.', mail)];
+(async () => {
+  const S = await start({ store: { v: 1, lang: 'en', aiOk: false, me: ME, apps: [], links: JOBS, answers: {}, practiceDone: true, goalAsked: true, jobs: { at: Date.now(), list: [], src: {} } }, pages: PAGES, shots: process.argv[2] });
+  const r = await S.ui.evaluate(() => ({
+    yes: ['Send your CV in Microsoft Word format', 'Interested candidates should forward their CV (MS Word document only) to a@b.example', 'CV and application letter as a Word document', 'Applications must be in Word format', 'Attach your resume in .docx format', 'Send CV and a one-page cover letter. Both must be in one MS Word document.'].map(Match.wordFile),
+    no: ['Send your CV in PDF or MS Word format', 'Send your CV in Word or PDF', 'Send your CV. Skills: MS Word, Excel', 'Knowledge of Microsoft Word document preparation', 'Send your CV as a PDF, not a Word document', 'Your CV must show proficiency in Microsoft Word documents', 'Send your CV and cover letter to a@b.example', '', 'Password format: eight letters'].map(Match.wordFile) }));
+  check('adverts that want Word', r.yes.every(Boolean), r.yes); check('adverts that do not', !r.no.some(Boolean), r.no);
+  const make = async n => { await S.ui.evaluate(() => { while (document.querySelector('.back') && !document.querySelector('nav')) document.querySelector('.back').click(); }); await S.event('shared', { text: U(n) }); await S.until(async () => new RegExp('Field Officer ' + n).test(await S.text()), 'job ' + n); await S.sleep(200); await S.tap('Prepare my application'); await S.sleep(200); await S.tap('without AI'); await S.until(async () => /are ready/.test(await S.text()), 'ready ' + n, 20000); await S.sleep(300); };
+  let sent = false; const foot = () => S.ui.evaluate(() => { document.querySelector('.foot .btn').click(); }), J2 = f => S.jobPage().evaluate(f), picked = id => S.jobPage().evaluate(id => [...document.getElementById(id).files].map(f => f.name + ' ' + f.type).join(), id);
+  const open = async n => { S.bar = null; await foot(); await S.sleep(400); await S.ui.evaluate(() => { const b = [...document.querySelectorAll('#sheet:not([hidden]) button')].filter(b => /plain boxes/i.test(b.textContent))[0]; if (b) b.click(); }); await S.until(() => S.bar && /answers filled/.test(S.bar.title), 'filled ' + n, 15000); };
+  const shut = () => S.ui.evaluate(() => { const b = [...document.querySelectorAll('#sheet:not([hidden]) button')].pop(); if (b) b.click(); });
+  const close = async () => { sent = sent || await J2(() => !!window.SENT); await S.event('jobClosed', { url: '' }); await S.sleep(300); await shut(); await S.sleep(200); };
+  const app = n => S.ui.evaluate(n => Store.d.apps.filter(a => a.job.id === 'j' + n)[0], n);
+  const text = n => { const z = Buffer.from(S.files[n]); fs.mkdirSync('/tmp/word', { recursive: true }); fs.writeFileSync('/tmp/word/' + n, z); return execFileSync('python3', ['-I', '-c', 'import zipfile,sys,re\nfrom xml.dom import minidom\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\n[minidom.parseString(z.read(n)) for n in z.namelist()]\nprint("\\n".join("".join(t.firstChild.data for t in p.getElementsByTagName("w:t")) for p in minidom.parseString(z.read("word/document.xml")).getElementsByTagName("w:p")))', '/tmp/word/' + n]).toString(); };
+  const DOCX = /\.docx application\/vnd\.openxml/;
+  await make(1); await open(1); let f = await picked('f'), g = await picked('g'); check('a form that takes only Word gets Word files', DOCX.test(f) && DOCX.test(g) && /-Letter-/.test(g), [f, g]);
+  let a = await app(1), t = text(f.split(' ')[0]); check('the Word CV holds the CV', t.includes(ME.first) && /Work experience/i.test(t) && t.includes(ME.email) && !/undefined|null|NaN/.test(t), t); t = text(g.split(' ')[0]); check('the Word letter holds the letter, odd signs too', /Dear Hiring Manager/.test(t) && /The Hiring Manager/.test(t) && t.includes('Example & Sons <1>'), t); await close();
+  await make(2); await open(2); f = await picked('f'); check('a form that takes both gets the PDF', /\.pdf /.test(f), f); t = await S.text(); await close(); check('knowing Word is not asking for a Word file', !/asks for Word/.test(await S.text()));
+  await make(3); await open(3); f = await picked('f'); check('the question asks for Word', DOCX.test(f), f); await close();
+  await make(4); t = await S.text(); check('the app says that the advert asks for Word', /This advert asks for Word/.test(t), t); await S.shot('70-word', true); await open(4); f = await picked('f'); check('the advert asks for Word, the form does not say', DOCX.test(f), f); await close();
+  await S.tap('Send Word files'); await S.sleep(200); await open(4); f = await picked('f'); check('the person can turn it off', /\.pdf /.test(f), f); await close();
+  await make(5); S.mail = null; await foot(); await S.until(() => S.mail, 'mail 5'); check('email: two Word files', S.mail.files.length === 2 && S.mail.files.every(n => /\.docx$/.test(n) && S.files[n]), S.mail.files); await shut(); await S.sleep(300);
+  await make(6); S.mail = null; await foot(); await S.until(() => S.mail, 'mail 6'); t = text(S.mail.files[0]); check('email: one Word file, letter first', S.mail.files.length === 1 && t.indexOf('Dear Hiring') >= 0 && t.search(/Work experience/i) > t.indexOf('Dear Hiring'), [S.mail.files, t]); await shut(); await S.sleep(300);
+  await make(7); S.mail = null; await foot(); await S.until(() => S.mail, 'mail 7'); check('nobody asked: PDF by email', S.mail.files.every(n => /\.pdf$/.test(n)), S.mail.files); await shut(); await S.sleep(300);
+  await S.tap('Read letter'); await S.ui.evaluate(() => { document.getElementById('lt').value += '\n\nPS: changed by hand.'; }); await S.tap('Save as a Word file'); await S.until(() => S.exported, 'saved'); t = text(S.exported[0]); check('saved by hand, with what was just typed', /\.docx$/.test(S.exported[0]) && /changed by hand/.test(t), t);
+  a = await app(1); check('its Word files are known, so deleting removes them', (a.words || []).length === 2, a.words);
+  check('nothing was sent', !sent); check('no errors', !S.errors.length, S.errors); await S.stop();
+})().catch(e => { console.log('FAIL ' + e.message + '\n' + (e.stack || '').split('\n').slice(-3).join('\n')); process.exit(1); });
