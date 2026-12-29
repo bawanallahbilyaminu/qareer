@@ -23,6 +23,7 @@
 
 ## Good to know
 
+- Some employers want Word files. Qareer makes them when the advert or the form says so. To save one yourself, open **Read CV** or **Read letter** and tap **Save as a Word file**.
 - Before you apply, tap **Compare the advert with my details**. If something is missing but true, add it there, and it can go in your CV.
 
 - Some employers want your CV and cover letter in one file. Qareer turns on **Send the CV and letter as one file** when the advert says so. You can also turn it on yourself, on the page where your CV and letter are ready.

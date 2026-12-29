@@ -1,5 +1,16 @@
 # What is new
 
+## 1.4.0
+- Word files. When an advert or a form takes only Word, Qareer sends or uploads a Word CV and letter. You can also save any CV or letter as a Word file.
+- If the app closes while you are typing your details, what you typed is still there when you come back.
+- When the free AI is used up for the day, Qareer says when it comes back and lets you add a second free AI or make a simple CV and letter now.
+- Better matching. Jobs in other countries, jobs for much more senior people and jobs for another licensed profession no longer come first, and the same job from two sites is shown once.
+- Letters go to the employer's real name, without notes such as "(4 Openings)".
+- The AI is told more firmly not to make your facts sound bigger than they are.
+- Some drop-down lists were left empty on busy phones. They are filled now.
+- A saved copy of a letter always has your latest changes.
+- Easier to use on very small screens.
+
 ## 1.3.0
 - Job alerts. Once a day Qareer can look for new jobs that fit you and tell you with a notification. It also reminds you of jobs about to close, of your interviews, and when an employer has been silent for a week. It is off until you turn it on.
 - Save a job for later. Saved jobs have their own list in **Jobs**.

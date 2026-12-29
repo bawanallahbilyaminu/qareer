@@ -379,7 +379,7 @@
   function openList(f) {
     var e = f.el, id = e.getAttribute('aria-controls') || e.getAttribute('aria-owns'), root = e.getRootNode(), l = id && root.getElementById && root.getElementById(id);
     var ant = e.closest('.ant-select') && Array.prototype.filter.call(document.querySelectorAll('.ant-select-dropdown'), function (d) { return !/dropdown-hidden|slide-up-leave/.test(d.className) && d.getBoundingClientRect().height > 2 && (!l || d.contains(l)); }).pop();
-    if (ant) return ant;
+    if (e.closest('.ant-select')) return ant || null; // it also has a hidden list with only two or three of the choices, for screen readers
     if (l && l.querySelector('[role=option]')) return l;
     var shell = e.closest('[class*=container],[class*=select]');
     return shell && shell.querySelector('[role=listbox]') || Array.prototype.filter.call(root.querySelectorAll('[role=listbox]'), function (x) { return shown(x) && !fields.some(function (g) { return g.el === x; }); }).pop() || null;
@@ -393,17 +393,25 @@
   async function openCombo(f) {
     f.el.focus({ preventScroll: true });
     if (!listOptions(f).length) { if (f.btn && f.el.tagName !== 'INPUT') press(f.el); else fire(face(f), 'mousedown', 'MouseEvent', { button: 0 }); }
-    for (var i = 0; i < 10 && !listOptions(f).length; i++) {
+    function opening() { return f.el.closest('.ant-select') && f.el.getAttribute('aria-expanded') === 'true'; } // pressing again would close it
+    for (var i = 0; i < (opening() ? 25 : 10) && !listOptions(f).length; i++) {
       await tick(60);
-      if (i === 3 && !listOptions(f).length) { if (f.btn && f.el.tagName !== 'INPUT') key(f.el, 'ArrowDown', 40); else press(f.el); }
-      if (i === 6 && !listOptions(f).length) key(f.el, 'ArrowDown', 40);
+      if (i === 3 && !listOptions(f).length && !opening()) { if (f.btn && f.el.tagName !== 'INPUT') key(f.el, 'ArrowDown', 40); else press(f.el); }
+      if (i === 6 && !listOptions(f).length && !opening()) key(f.el, 'ArrowDown', 40);
     }
     return listOptions(f);
   }
   // Long lists draw only the part in view, so read them while scrolling.
   async function eachOption(f, seen) {
     var box = (openList(f) || f.el).querySelector('.ant-select-dropdown-list-holder,.rc-virtual-list-holder');
-    for (var i = 0; i < 80; i++) { var l = listOptions(f), hit = seen(l); if (hit) return hit; if (!box || box.scrollTop + box.clientHeight >= box.scrollHeight - 2) return null; box.scrollTop += Math.max(100, box.clientHeight - 40); await tick(40); }
+    // On a busy phone such a list can be half drawn, so its end counts only when nothing has changed for a while.
+    for (var i = 0, still = 0, was = ''; i < 120; i++) {
+      var l = listOptions(f), hit = seen(l); if (hit) return hit;
+      if (!box) return null;
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) { var now = l.length + '/' + box.scrollHeight + '/' + box.clientHeight; still = now === was ? still + 1 : 0; was = now; if (still >= 5) return null; }
+      else { box.scrollTop += Math.max(100, box.clientHeight - 40); still = 0; }
+      await tick(40);
+    }
     return null;
   }
   async function closeCombo(f) {
@@ -435,6 +443,8 @@
       press(o); await tick(350);
     } else if (f.kind === 'combo') {
       var opts = await openCombo(f), text = a.text || (f.options && f.options[a.pick[0]]) || a.value, hit = await eachOption(f, function (l) { return best(l, text); }) || best(opts, text);
+      // It was on the list when the page was read, so it is only late.
+      for (i = 0; i < 6 && !hit && !f.btn && (f.options || []).indexOf(txt(text)) >= 0; i++) { await tick(100); hit = await eachOption(f, function (l) { return best(l, text); }); }
       if (!hit && f.btn) { await closeCombo(f); return false; }
       if (!hit) { typeIn(f.el, text); for (i = 0; i < 20 && !hit; i++) { await tick(150); hit = best(listOptions(f), text); } }
       if (!hit) { typeIn(f.el, ''); await closeCombo(f); return false; }
