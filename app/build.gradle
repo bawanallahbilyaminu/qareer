@@ -25,6 +25,8 @@ android {
         versionCode 20
         versionName '1.4.1'
         buildConfigField 'boolean', 'LIGHT', String.valueOf(light)
+        // -Pplay: for Google Play, where only the store itself may update an app.
+        buildConfigField 'boolean', 'PLAY', String.valueOf(project.hasProperty('play'))
     }
     // The signing key is never in this repository. Put your own in signing.properties
     // (storeFile, storePassword, keyAlias, keyPassword); without it the standard debug key is used.

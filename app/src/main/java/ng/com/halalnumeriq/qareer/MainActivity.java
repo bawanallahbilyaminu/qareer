@@ -531,7 +531,7 @@ public class MainActivity extends Activity {
                 reply(id, true, new JSONObject().put("shared", pendingShare == null ? JSONObject.NULL : pendingShare)
                         .put("go", pendingGo == null ? JSONObject.NULL : pendingGo)
                         .put("hasKey", box.has("google")).put("keys", keys()).put("android", Build.VERSION.SDK_INT).put("browser", GeckoPage.fits(this))
-                        .put("version", version()).put("light", BuildConfig.LIGHT)
+                        .put("version", version()).put("light", BuildConfig.LIGHT).put("play", BuildConfig.PLAY)
                         .put("arm64", java.util.Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")));
                 pendingShare = pendingGo = null;
                 return;

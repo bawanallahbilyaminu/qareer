@@ -1,6 +1,6 @@
 // Our screens. Text from job websites is always escaped with h() before it is shown.
 (function () {
-  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '', arm64 = false, light = false;
+  var REPO = 'https://github.com/bawanallahbilyaminu/qareer', version = '', arm64 = false, light = false, play = false;
   var root = document.getElementById('app'), sheet = document.getElementById('sheet'), stack = [], acts = {}, serial = 0, limit = 30, filter = 'all', query = '', loading = false, loadErr = '', ownBrowser = false;
   var D = function () { return Store.d; };
 
@@ -372,7 +372,7 @@
     about: function () {
       function link(k, url) { return '<button class="row2"' + on(function () { return NB.call('openUrl', { url: url }); }) + '><div><div class="strong">' + h(t('ab_' + k)) + '</div><div class="v">' + h(t('ab_' + k + '_v')) + '</div></div><span class="link">' + h(t('ab_open')) + '</span></button>'; }
       return '<div class="screen white">' + head(t('about')) + '<div class="body"><h1>Qareer</h1><p class="grey">' + h(t('ab_ver', version || '?')) + '</p><p style="margin-top:14px">' + h(t('ab_what')) + '</p><p class="strong" style="margin:14px 0 18px">' + h(t('ab_by')) + '</p>'
-        + '<button class="row2"' + on(async function () { if (update()) return getNew(); toast(t('up_wait')); var ok = await look(true); draw(true); toast(t(!ok ? 'up_fail' : update() ? 'up_new' : 'up_ok', update())); }) + '><div><div class="strong">' + h(update() ? t('up_new', update()) : t('up_check')) + '</div><div class="v">' + h(t(update() ? 'up_sub' : 'up_check_v')) + '</div></div><span class="link">' + h(t(update() ? 'up_get' : 'up_look')) + '</span></button>'
+        + (play ? '' : '<button class="row2"' + on(async function () { if (update()) return getNew(); toast(t('up_wait')); var ok = await look(true); draw(true); toast(t(!ok ? 'up_fail' : update() ? 'up_new' : 'up_ok', update())); }) + '><div><div class="strong">' + h(update() ? t('up_new', update()) : t('up_check')) + '</div><div class="v">' + h(t(update() ? 'up_sub' : 'up_check_v')) + '</div></div><span class="link">' + h(t(update() ? 'up_get' : 'up_look')) + '</span></button>')
         + '<button class="row2' + (counting() ? ' on' : '') + '" role="switch" aria-checked="' + counting() + '"' + on(function () { setCount(!counting()); draw(true); }) + '><div><div class="strong">' + h(t('cnt_sw')) + '</div><div class="v">' + h(t('cnt_sw_v')) + '</div></div><span class="sw"><i></i></span></button>'
         + link('guide', REPO + '/blob/main/docs/guide.md') + link('privacy', REPO + '/blob/main/docs/privacy.md') + link('new', REPO + '/blob/main/CHANGELOG.md') + link('bug', REPO + '/issues') + link('code', REPO) + link('help', REPO + '/blob/main/CONTRIBUTING.md') + link('gpl', REPO + '/blob/main/LICENSE')
         + (ownBrowser ? link('engine', 'https://github.com/mozilla-firefox/firefox') : '') + '</div></div>';
@@ -794,9 +794,9 @@
   // ---------- new versions ----------
   // The app is not in a store that updates it, so it looks once a day whether a newer version is out. The person decides.
   function newer(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d > 0; } return false; }
-  function update() { var u = D().update; return version && u && newer(u.v, version) ? u.v : ''; }
+  function update() { var u = D().update; return version && !play && u && newer(u.v, version) ? u.v : ''; }
   async function look(now) {
-    var u = D().update || {}; if (!now && Date.now() - (u.at || 0) < 86400000) return true;
+    if (play) return true; var u = D().update || {}; if (!now && Date.now() - (u.at || 0) < 86400000) return true;
     try {
       var r = await NB.call('newest'), v = r.status === 200 && (String(JSON.parse(r.body).tag_name).match(/^v?(\d+\.\d+\.\d+)$/) || [])[1]; if (!v) return false;
       D().update = { at: Date.now(), v: v }; Store.save(); if (update() && is('jobs')) draw(true); return true;
@@ -850,7 +850,7 @@
     await Store.load();
     home('jobs');
     await X.takeFound(); D().openAt = Date.now(); Store.save(); list();
-    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || ''; arm64 = !!r.arm64; light = !!r.light;
+    var r = await NB.call('ready'); ownBrowser = !!r.browser; version = r.version || ''; arm64 = !!r.arm64; light = !!r.light; play = !!r.play; // from Google Play: the store does the updates
     AI.check(r.keys);
     var c = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; if (c && +c < 80) toast(t('old_web'));
     if (r.shared) incoming(r.shared).catch(fail); else if (r.go) follow(r.go);
