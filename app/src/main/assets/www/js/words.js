@@ -243,7 +243,23 @@ e_day: ['Your free AI has done all it can for today. It starts again at {x}.', '
   al_ends: ['Remind you before it closes?', 'A tunatar da kai kafin ya rufe?'], al_talk: ['Remind you before the interview?', 'A tunatar da kai kafin tattaunawar?'], al_yes: ['Yes, tell me', 'Eh, gaya min'], al_no: ['No, thanks', 'A’a, na gode'], al_done: ['Alerts are on. Turn them off in My details', 'An kunna sanarwa. Kashe ta a Bayanaina'], al_off: ['Alerts are off', 'An kashe sanarwa'],
   al_no_t: ['Your phone does not let Qareer show notifications', 'Wayarka ba ta bari Qareer ta nuna sanarwa'], al_no_s: ['Turn on notifications for Qareer in your phone settings, then come back and turn on Job alerts in My details.', 'Kunna sanarwar Qareer a saitunan wayarka, sannan ka dawo ka kunna Sanarwar ayyuka a Bayanaina.'], al_set: ['Open the settings', 'Buɗe saituna'],
   nt_new1: ['A new job fits you', 'Sabon aiki ya dace da kai'], nt_new: ['{x} new jobs fit you', 'Sababbin ayyuka {x} sun dace da kai'], nt_ends0: ['Closes today', 'Zai rufe yau'], nt_ends1: ['Closes tomorrow', 'Zai rufe gobe'], nt_ends2: ['Closes in 2 days', 'Zai rufe nan da kwana 2'], nt_talk0: ['Your interview is today', 'Tattaunawarka yau ce'], nt_talk1: ['Your interview is tomorrow', 'Tattaunawarka gobe ce'], nt_late: ['{x} days and no answer', 'Kwana {x} ba amsa'],
-  nt_many: ['{x} reminders about your jobs', 'Tunatarwa {x} game da ayyukanka'], nl_ends: ['Closing', 'Zai rufe'], nl_talk: ['Interview', 'Tattaunawa'], nl_late: ['No answer yet', 'Babu amsa tukuna']
+  nt_many: ['{x} reminders about your jobs', 'Tunatarwa {x} game da ayyukanka'], nl_ends: ['Closing', 'Zai rufe'], nl_talk: ['Interview', 'Tattaunawa'], nl_late: ['No answer yet', 'Babu amsa tukuna'],
+  // 1.6.0: say in your own words what to change
+  ok: ['OK', 'To'],
+  cv_change: ['Want to change something?', 'Kana son canza wani abu?'],
+  cv_change_sub: ['Type it in your own words, in English or Hausa. For example: I also worked at the Sharia Court as IT Support from 2020 to 2022.', 'Rubuta shi da kalmominka, da Turanci ko Hausa. Misali: Na kuma yi aiki a Kotun Shari’a a matsayin IT Support daga 2020 zuwa 2022.'],
+  cv_change_btn: ['Change it with AI', 'Canza shi da AI'], cv_change_open: ['Add or change something in my CV', 'Ƙara ko canza wani abu a CV ɗina'],
+  lt_change: ['Want the AI to change the letter?', 'Kana son AI ya gyara wasiƙar?'], lt_change_sub: ['Say what to change. For example: make it shorter, or say that I can start at once.', 'Faɗi abin da za a gyara. Misali: a taƙaita ta, ko a ce zan iya fara aiki nan take.'],
+  lt_changed: ['Changed. Read it, then save.', 'An gyara. Karanta, sannan ka ajiye.'], lt_undo: ['Put the old letter back', 'Mayar da tsohuwar wasiƙar'],
+  ch_busy: ['Working on it...', 'Ana aiki a kai...'], ch_title: ['This is what will change', 'Ga abin da zai canza'], ch_save: ['Save the change', 'Ajiye canjin'],
+  ch_none_t: ['Nothing changed', 'Ba abin da ya canza'], ch_none: ['The AI did not find what to change. Say it another way, with the place, the job and the years.', 'AI bai gane abin da za a canza ba. Faɗe shi ta wata hanya, da wurin, aikin da shekarun.'],
+  ch_done: ['Changed. It is saved in My details too.', 'An canza. An ajiye shi a Bayanaina ma.'],
+  ch_addwork: ['Add to your work experience', 'Ƙara a ayyukan da ka yi'], ch_delwork: ['Take out this job', 'Cire wannan aikin'], ch_editwork: ['Change this job', 'Gyara wannan aikin'], ch_addedu: ['Add to your education', 'Ƙara a karatunka'],
+  ch_addskill: ['Add to your skills', 'Ƙara a ƙwarewarka'], ch_delskill: ['Take out of your skills', 'Cire daga ƙwarewarka'], ch_addcert: ['Add to your certificates', 'Ƙara a takardunka'], ch_addlang: ['Add to your languages', 'Ƙara a harsunanka'],
+  ch_profile: ['Your profile will read', 'Bayaninka zai zama'], ch_headline: ['The line under your name', 'Layin da ke ƙarƙashin sunanka'], ch_bullets: ['New wording for {x}', 'Sabon rubutu na {x}'], ch_now: ['now', 'yanzu'],
+  ch_tap: ['What did you do as {x}? Tap what is true.', 'Me ka yi a matsayin {x}? Danna abin da yake gaskiya.'],
+  ck_place_t: ['Put it in your details like this?', 'A saka shi a bayananka haka?'], ck_place_sub: ['Then it shows in your CV in its own place, not only as a note.', 'Sai ya fito a CV ɗinka a wurinsa, ba a matsayin bayani kawai ba.'],
+  ck_place_yes: ['Yes, add it', 'Eh, ƙara shi'], ck_place_no: ['No, keep it as a note', 'A’a, bar shi a matsayin bayani'], ck_placed: ['Added to your details. Make the CV again to see it.', 'An ƙara a bayananka. Sake yin CV don ganinsa.']
 };
 window.t = function (k, x, y) {
   var w = WORDS[k]; if (!w) { console.error('missing word ' + k); return k; }

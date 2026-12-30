@@ -130,10 +130,19 @@ window.Plus = function (u) {
         }).join('');
       }
       function add(x) {
-        u.openSheet('<h2>' + h(x.need) + '</h2><p class="grey" style="margin-top:4px">' + h(t('ck_say')) + '</p><textarea class="in" id="ck" rows="4" aria-label="' + h(t('ck_say')) + '" style="margin:14px 0"></textarea>' + btn(t('save'), function () {
-          var v = el('ck').value.trim(); if (v.length < 3) { el('ck').focus(); return; }
-          Memory.tell(x.need, v, true); if (x.skill && !/^(no|babu|not)\b/i.test(v) && !(d.me.skills || []).some(function (y) { return y.toLowerCase() === x.skill.toLowerCase(); })) d.me.skills = (d.me.skills || []).concat(x.skill);
-          x.have = 'yes'; x.proof = v.slice(0, 160); a.added = true; Store.save(); u.closeSheet(); u.draw(true); u.toast(t('ck_saved'));
+        function done(v, placed) {
+          if (!placed) Memory.tell(x.need, v, true);
+          if (x.skill && !/^(no|babu|not)\b/i.test(v) && !(d.me.skills || []).some(function (y) { return y.toLowerCase() === x.skill.toLowerCase(); })) d.me.skills = (d.me.skills || []).concat(x.skill);
+          x.have = 'yes'; x.proof = v.slice(0, 160); a.added = true; Store.save(); u.closeSheet(); u.draw(true); u.toast(t(placed ? 'ck_placed' : 'ck_saved'));
+        }
+        u.openSheet('<h2>' + h(x.need) + '</h2><p class="grey" style="margin-top:4px">' + h(t('ck_say')) + '</p><textarea class="in" id="ck" rows="4" aria-label="' + h(t('ck_say')) + '" style="margin:14px 0"></textarea>' + btn(t('save'), async function (b) {
+          var v = el('ck').value.trim(), c = null; if (v.length < 3) { el('ck').focus(); return; }
+          // A job, a course or a certificate they forgot belongs in their details, where every CV finds it, and not only in a note.
+          await wait(b, 'ch_busy', async function () { try { c = await AI.change(x.need + ': ' + v, d.me, null, null); } catch (e) { console.warn('place: ' + (e.code || e.message)); c = Change.guess(v); } });
+          if (!u.is('check')) return;
+          if (c) { c = Change.facts(c); c.change_work = c.change_work.filter(function (y) { return !y.remove; }); c.remove_skills = []; c.cannot = ''; }
+          if (c && (c.add_work.length || c.change_work.length || c.add_edu.length || c.add_certs.length || c.add_langs.length)) u.confirmChange(c, { title: t('ck_place_t'), sub: t('ck_place_sub'), yes: t('ck_place_yes'), no: t('ck_place_no'), done: function () { done(v, true); }, onNo: function () { done(v, false); } });
+          else done(v, false);
         }) + btn(t('cancel'), u.closeSheet, 'second'));
       }
       var no = k.l.filter(function (x) { return x.have === 'no' && x.must; }).length;

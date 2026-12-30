@@ -393,6 +393,7 @@
       o += '<button class="row2' + (one ? ' on' : '') + '" role="switch" aria-checked="' + one + '"' + on(function () { app.one = !one; Store.save(); draw(true); }) + '><div><div class="strong">' + h(t('one_file')) + '</div><div class="v">' + h(t(asked ? 'one_asked' : 'one_sub')) + '</div></div><span class="sw"><i></i></span></button>';
       if (one) o += btn(t('one_read'), async function () { if (!await joined(app)) return toast(t('one_fail')); if (app.useOwn && !app.bothOwn) toast(t('one_notown')); go('view', { id: app.id, what: 'both' }); }, 'second');
       if ((app.gaps || []).length) o += '<div class="soft"><div class="strong">' + h(t('gaps')) + '</div>' + app.gaps.map(function (x) { return '<div class="grey">' + h(x) + '</div>'; }).join('') + '<div class="small" style="margin-top:6px">' + h(t('gaps_sub')) + '</div></div>';
+      if (!app.useOwn) o += btn(t('cv_change_open'), function () { go('view', { id: app.id, what: 'cv', ask: true }); }, 'plain');
       o += btn(t('pr_btn'), function () { go('practise', { id: app.id }); }, 'plain') + btn(t('remake'), function () { stack.pop(); return prepare(j); }, 'plain') + '</div><div class="foot">';
       var mail = function () { return sendMail(app, j.apply.email, ''); }, form = function () { return visit(app, j.apply.url || j.url, ty === 'form'); };
       if (ty === 'email') o += btn(t('send_email'), mail) + '<div class="note">' + h(t('email_sub')) + '</div>';
@@ -401,11 +402,28 @@
       return o + btn(t('menu'), function () { go('copy', { id: app.id }); }, 'plain') + '</div></div>';
     },
     view: function (a, s) {
-      var app = find(a.id), cv = a.what !== 'letter', name = a.what === 'both' ? app.both : cv ? app.cv : app.letterFile;
-      s.after = function () { if (cv) pages(document.getElementById('pp'), name, 99); };
+      var app = find(a.id), cv = a.what !== 'letter', name = a.what === 'both' ? app.both : cv ? app.cv : app.letterFile, ask = a.what !== 'both';
+      s.after = function () { if (cv) pages(document.getElementById('pp'), name, 99); if (a.ask) { a.ask = false; var q = document.getElementById('cq'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } } };
       // What was just typed is in every copy that is saved.
       async function keep() { var b = document.getElementById('lt'); if (!b) return; app.letter = b.value.trim(); await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(D().me, app.job, app.letter) }); Store.save(); }
-      return '<div class="screen white">' + head(t(a.what === 'both' ? 'f_both' : cv ? 'f_cv' : 'f_letter')) + '<div class="body">' + (cv ? '<div id="pp"></div>' : '<label class="fld" style="margin-top:4px">' + h(t('letter_edit')) + '<textarea class="in" id="lt" style="min-height:56vh">' + h(app.letter) + '</textarea></label>') + '</div><div class="foot">'
+      // "I also worked at ... as ...": the AI works out where it goes, and the person sees it before it is kept.
+      async function change(b) {
+        var q = document.getElementById('cq'), v = q.value.trim(); a.q = v;
+        if (!AI.ready()) { go('ai', {}); return; }
+        if (v.length < 4) { q.focus(); return; }
+        var was = b.textContent, c = null; b.disabled = true; b.textContent = t('ch_busy');
+        try {
+          if (!cv) { var old = document.getElementById('lt').value, now = await AI.reletter(v, old, D().me, app.job); if (s !== stack[stack.length - 1]) return; a.old = old; a.q = ''; document.getElementById('lt').value = now; q.value = ''; document.getElementById('lu').hidden = false; document.getElementById('lt').scrollIntoView({ block: 'start' }); toast(t('lt_changed')); return; }
+          c = await AI.change(v, D().me, app.w || {}, app.job);
+        } catch (e) { c = cv ? Change.guess(v) : null; if (!c) { if (s === stack[stack.length - 1]) toast(errText(e)); return; } }
+        finally { b.disabled = false; b.textContent = was; }
+        if (s !== stack[stack.length - 1]) return;
+        if (Change.empty(c)) { openSheet('<h2>' + h(t('ch_none_t')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(c.cannot || t('ch_none')) + '</p>' + btn(t('ok'), closeSheet)); return; }
+        confirmChange(c, { app: app, done: function () { a.q = ''; draw(true); toast(t('ch_done')); } });
+      }
+      var box = !ask ? '' : '<div class="soft" style="margin-top:18px"><label class="fld" style="margin-top:0">' + h(t(cv ? 'cv_change' : 'lt_change')) + '<small>' + h(t(cv ? 'cv_change_sub' : 'lt_change_sub')) + '</small><textarea class="in" id="cq" rows="3">' + h(a.q || '') + '</textarea></label>' + btn(AI.ready() ? t('cv_change_btn') : t('ai_title'), change, 'second')
+        + (cv ? '' : '<button class="link" id="lu" hidden' + on(function () { if (a.old) { document.getElementById('lt').value = a.old; document.getElementById('lu').hidden = true; } }) + '>' + h(t('lt_undo')) + '</button>') + '</div>';
+      return '<div class="screen white">' + head(t(a.what === 'both' ? 'f_both' : cv ? 'f_cv' : 'f_letter')) + '<div class="body">' + (cv ? '<div id="pp"></div>' : '<label class="fld" style="margin-top:4px">' + h(t('letter_edit')) + '<textarea class="in" id="lt" style="min-height:56vh">' + h(app.letter) + '</textarea></label>') + box + '</div><div class="foot">'
         + (cv ? btn(t('done'), back) : btn(t('save'), async function () { await keep(); toast(t('saved')); back(); }))
         + btn(t('save_copy'), async function () { await keep(); if (await NB.call('fileExport', { name: name })) toast(t('saved')); }, 'plain')
         + btn(t('save_word'), async function () { await keep(); if (await NB.call('fileExport', { name: await Docs.word(app, a.what || 'cv') })) toast(t('saved')); Store.save(); }, 'plain') + '</div></div>';
@@ -424,7 +442,7 @@
       return '<div class="screen white">' + head(t('job')) + '<div class="body"><label class="fld">' + h(t('p_what')) + '<input class="in" id="jt" value="' + h(a.job.title) + '"></label><label class="fld">' + h(t('p_org')) + '<input class="in" id="jo" value="' + h(a.job.org) + '"></label><div class="advert soft">' + h(a.job.text) + '</div></div><div class="foot">' + btn(t('p_go'), function () { var v = document.getElementById('jt').value.trim(); if (!v) { document.getElementById('jt').focus(); return; } a.job.title = v; a.job.org = document.getElementById('jo').value.trim(); keepLink(a.job); swap('job', { job: a.job }); }) + '</div></div>';
     }
   };
-  var X = Plus({ h: h, on: on, btn: btn, head: head, nav: nav, busy: busy, go: go, swap: swap, home: home, back: back, draw: draw, is: is, toast: toast, fail: fail, errText: errText, openSheet: openSheet, closeSheet: closeSheet, nice: nice, hasMe: hasMe, find: find, appFor: appFor, prepare: prepare, sent: sent, drop: drop });
+  var X = Plus({ h: h, on: on, btn: btn, head: head, nav: nav, busy: busy, go: go, swap: swap, home: home, back: back, draw: draw, is: is, toast: toast, fail: fail, errText: errText, openSheet: openSheet, closeSheet: closeSheet, nice: nice, hasMe: hasMe, find: find, appFor: appFor, prepare: prepare, sent: sent, drop: drop, confirmChange: confirmChange });
   Object.assign(SCREENS, X.screens);
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
   function flip() { D().lang = D().lang === 'ha' ? 'en' : 'ha'; Store.save(); draw(true); }
@@ -706,6 +724,21 @@
     } catch (e) { console.warn('join: ' + e.message); app.both = ''; app.bothOwn = false; }
     Store.save(); return app.both;
   }
+
+  // Shows what the AI understood from the person's words, before anything is kept. o: { app, title, sub, yes, no, onNo, done }
+  function confirmChange(c, o) {
+    (function show() {
+      var taps = c.add_work.map(function (w, n) {
+        var l = Duties.tasks(w).slice(0, 6); if (!l.length) return '';
+        return '<p class="grey" style="margin:12px 0 0">' + h(t('ch_tap', w.title)) + '</p><div class="opts">' + l.map(function (x) { return '<button class="opt tapin" type="button" style="text-align:left"' + on(function () { w.tasks = (w.tasks ? w.tasks + '\n' : '') + x.text; c.bullets = c.bullets.filter(function (b) { return b.i !== -n - 1; }); show(); }) + '>+ ' + h(x.label) + '</button>'; }).join('') + '</div>';
+      }).join('');
+      openSheet('<h2>' + h(o.title || t('ch_title')) + '</h2>' + (o.sub ? '<p class="grey" style="margin-top:4px">' + h(o.sub) + '</p>' : '') + (c.cannot ? '<div class="warn">' + h(c.cannot) + '</div>' : '') + Change.html(c, D().me, h) + taps
+        + '<div style="margin-top:16px">' + btn(o.yes || t('ch_save'), async function (b) { b.disabled = true; var added = Change.apply(c, D(), o.app || null); try { if (o.app) await remade(o.app); } catch (e) { console.warn('cv again: ' + e.message); } Store.save(); closeSheet(); if (o.done) o.done(added); })
+        + btn(o.no || t('cancel'), function () { closeSheet(); if (o.onNo) o.onNo(); }, 'second') + '</div>');
+    })();
+  }
+  // The CV file of one application, written again after its words or the person's details changed.
+  async function remade(app) { var me = D().me; app.cvText = Docs.cvText(me, app.w || {}); await NB.call('fileSave', { name: app.cv, data: await Docs.cv(me, app.w || {}) }); if (app.both) await joined(app); }
 
   // ---------- sending ----------
   async function visit(app, url, auto, plainOnly) {

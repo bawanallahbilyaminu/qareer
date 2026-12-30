@@ -439,6 +439,58 @@
       if (!l.length) throw AiError('empty', 'nothing found');
       return l;
     },
+    // The person says in their own words what should be different: "I also worked at the Sharia court as IT support from 2020 to 2022".
+    // Gives back what to change, cleaned on the phone. Nothing is saved here: the person sees it first.
+    // cv: { headline, summary, work: {i: [bullets]}, skills } when a CV made for a job is on screen.
+    change: async function (note, me, cv, job) {
+      var f = facts(me), n = scrub(note, me), ha = Store.d.lang === 'ha', W = O({ title: S, organisation: S, place: S, from: S, to: S, now: { type: 'boolean' }, what_they_did: S });
+      var r = await ask('PERSON:\n' + f + (cv ? '\n\nCV NOW:\n' + JSON.stringify(deep({ line_under_name: cv.headline || '', profile: cv.summary || me.about || '', bullets: (me.work || []).map(function (w, i) { return { i: i, bullets: cv.work && cv.work[i] && cv.work[i].length ? cv.work[i] : Docs.lines(w.tasks) }; }) }, me)) : '')
+        + (job ? '\n\nJOB (the CV is for this job):\n' + JSON.stringify(deep({ title: job.title, organisation: Match.firm(job.org) || undefined }, me)) : '')
+        + '\n\nREQUEST (the person\'s own words; may be short, badly spelled, or in Hausa or Pidgin):\n' + JSON.stringify(n)
+        + '\n\nThe person wants their details' + (cv ? ' or this CV' : '') + ' changed. Work out what REQUEST asks for and give only those changes; leave everything else empty. Use only what REQUEST and PERSON say. Never invent an employer, a date, a number, a tool or a result. Write in clear, simple English, also when REQUEST is not in English.\n'
+        + '- add_work: each job REQUEST tells about that is not in PERSON.work yet. title: the job title, with capital letters. organisation: the employer. place: the town, or "". from and to: like "2020" or "2020-03"; "" when REQUEST does not say. now: true only when they still work there. what_they_did: what REQUEST says they did there, one task on each line, each starting with a verb in the past tense; "" when REQUEST does not say what they did.\n'
+        + '- change_work: for a job that is already in PERSON.work: its "i" and only the parts that change; leave the others "". what_they_did is then the full new list of tasks, one on each line. remove: true only when REQUEST says to take that job out.\n'
+        + '- add_education: each certificate, school or course of study REQUEST tells about that is not in PERSON.education.\n'
+        + '- add_skills, remove_skills, add_certificates, add_languages: short names, only what REQUEST says.\n'
+        + (cv ? '- profile: the Profile of the CV as it should now read, when REQUEST asks to change it; else "". 2 or 3 sentences, no name.\n- line_under_name: likewise, under 8 words; else "".\n- bullets: only for a job whose bullet points must read differently in this CV: its "i" and all its bullet points as they should now be. For a job in add_work use i -1 for the first and -2 for the second. Leave out jobs that do not change.\n' : '- profile, line_under_name: "". bullets: empty.\n')
+        + '- cannot: when REQUEST asks for something that is none of these (their name, phone, email, address, a photo, colours, the layout), one short sentence' + (ha ? ' in Hausa' + HOOK : '') + ' that says it is changed in My details, or that it cannot be changed here. Else "".',
+        O({ add_work: { type: 'array', items: W }, change_work: { type: 'array', items: O({ i: { type: 'integer' }, title: S, organisation: S, place: S, from: S, to: S, what_they_did: S, remove: { type: 'boolean' } }) }, add_education: { type: 'array', items: O({ qualification: S, course: S, school: S, grade: S, from: S, to: S }) },
+          add_skills: L, remove_skills: L, add_certificates: L, add_languages: L, profile: S, line_under_name: S, bullets: { type: 'array', items: O({ i: { type: 'integer' }, bullets: L }) }, cannot: S }), 'write');
+      var own = f + ' ' + note + ' ' + (cv ? JSON.stringify(cv) : ''), low = (' ' + note + ' ').toLowerCase();
+      // A date is kept only when the person wrote that year.
+      function when(v) { var m = str(v).match(/^((?:19|20)\d\d)(?:-(0[1-9]|1[0-2]))?/); return m && low.indexOf(m[1]) >= 0 ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }
+      function tasks(v) { return Docs.lines(str(v)).map(function (b) { return honest(b, own); }).filter(Boolean).slice(0, 8).join('\n'); }
+      function word(v, n) { return plain(str(v)).replace(/\s+/g, ' ').slice(0, n || 80); }
+      function list(v) { return strs(v).map(function (x) { return word(x, 60); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 12); }
+      function same(a, b) { return Match.norm(a) === Match.norm(b); }
+      var arr = function (v) { return Array.isArray(v) ? v : []; }, out = {
+        add_work: arr(r.add_work).map(function (w) { var to = when(w.to), x = { title: word(w.title), org: word(w.organisation), place: word(w.place, 40), from: when(w.from), to: to, tasks: tasks(w.what_they_did) }; if (w.now === true && !to) x.now = true; return x; })
+          .filter(function (w) { return (w.title || w.org) && !(me.work || []).some(function (o) { return same(o.title, w.title) && same(o.org, w.org); }); }).slice(0, 3),
+        change_work: arr(r.change_work).filter(function (c) { return (me.work || [])[c.i]; }).map(function (c) { return { i: c.i, title: word(c.title), org: word(c.organisation), place: word(c.place, 40), from: when(c.from), to: when(c.to), tasks: tasks(c.what_they_did), remove: c.remove === true }; })
+          .filter(function (c) { var o = me.work[c.i]; ['title', 'org', 'place', 'from', 'to', 'tasks'].forEach(function (k) { if (c[k] && same(c[k], o[k] || '')) c[k] = ''; }); return c.remove || c.title || c.org || c.place || c.from || c.to || c.tasks; }),
+        add_edu: arr(r.add_education).map(function (e) { return { qual: word(e.qualification, 40), course: word(e.course), school: word(e.school), grade: word(e.grade, 30), from: when(e.from).slice(0, 4), to: when(e.to).slice(0, 4) }; })
+          .filter(function (e) { return (e.qual || e.course || e.school) && !(me.edu || []).some(function (o) { return same(o.course || '', e.course) && same(o.school || '', e.school) && same(o.qual || '', e.qual); }); }).slice(0, 3),
+        add_skills: list(r.add_skills).filter(function (x) { return !(me.skills || []).some(function (y) { return same(x, y); }); }), remove_skills: list(r.remove_skills).filter(function (x) { return (me.skills || []).some(function (y) { return same(x, y); }); }),
+        add_certs: list(r.add_certificates).filter(function (x) { return !(me.certs || []).some(function (y) { return same(x, y); }); }), add_langs: list(r.add_languages).filter(function (x) { return !(me.languages || []).some(function (y) { return same(x, y); }); }),
+        summary: cv ? honest(str(r.profile), own) : '', headline: cv && !/\d/.test(str(r.line_under_name)) ? plain(str(r.line_under_name)).replace(/[.]$/, '').slice(0, 80) : '',
+        bullets: cv ? arr(r.bullets).map(function (b) { return { i: b.i, bullets: strs(b.bullets).map(function (x) { return honest(x.replace(/^[\u2022\-*]\s*/, ''), own); }).filter(Boolean).slice(0, 6) }; }).filter(function (b) { return b.bullets.length && (b.i < 0 || (me.work || [])[b.i]); }) : [],
+        cannot: plain(str(r.cannot)).slice(0, 200)
+      };
+      if (cv && same(out.summary, cv.summary || me.about || '')) out.summary = ''; if (cv && same(out.headline, cv.headline || '')) out.headline = '';
+      out.bullets = out.bullets.filter(function (b) { return b.i < 0 ? out.add_work[-b.i - 1] : !(cv.work && cv.work[b.i] && cv.work[b.i].join('\n') === b.bullets.join('\n')); });
+      return out;
+    },
+    // The same for the letter: the person says what should be different, and gets the whole letter back to read.
+    reletter: async function (note, letter, me, job) {
+      // The greeting and the closing with the name stay on the phone; only the paragraphs between them are sent.
+      var parts = String(letter).split(/\n{2,}/), fixed = function (p) { return /^(Dear |Application for |Yours |Sincerely|Kind regards|Best regards)/.test(p); }, a = 0, z = parts.length;
+      while (a < z && fixed(parts[a])) a++; while (z > a && fixed(parts[z - 1])) z--;
+      var body = parts.slice(a, z), f = facts(me, false, 'cv'), r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me) + '\n\nLETTER NOW (the paragraphs of their cover letter, without the greeting and the closing):\n' + JSON.stringify(deep(body, me)) + '\n\nREQUEST (the person\'s own words; may be short, badly spelled, or in Hausa or Pidgin):\n' + JSON.stringify(scrub(note, me))
+        + '\n\nChange LETTER NOW the way REQUEST asks, and nothing else. What REQUEST says about the person is true and may be used. Add no other facts: no numbers, tools, employers or results that are in neither REQUEST nor PERSON. No greeting, no closing, no name. Simple, clear English. Give back all the paragraphs of the letter as they should now read.', O({ paragraphs: L }), 'write');
+      var own = f + ' ' + jobText(job, me) + ' ' + note + ' ' + letter, out = strs(r.paragraphs).filter(function (p) { return !fixed(p); }).map(function (p) { return honest(p, own); }).filter(Boolean).slice(0, 6);
+      if (out.join(' ').length < 60) throw AiError('empty', 'no letter');
+      return parts.slice(0, a).concat(out, parts.slice(z)).join('\n\n');
+    },
     // Questions an interviewer is likely to ask this person for this job.
     questions: async function (job, me) {
       var f = facts(me, true, 'cv'), ha = Store.d.lang === 'ha', r = await ask('PERSON:\n' + f + '\n\nJOB:\n' + jobText(job, me)
