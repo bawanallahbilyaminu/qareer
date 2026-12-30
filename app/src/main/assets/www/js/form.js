@@ -16,7 +16,9 @@
   function noAi(v, more) { var x = ((v.page || {}).text || '') + ' ' + (more || ''); v.noAi = NOAI.test(x) || OWN.test(x); }
   async function lookHere(v) {
     var f = !v.page || v.page.wall ? null : await evaluate('window.__nemi?__nemi.current():null');
-    if (!live(v)) return; if (offer(v, f) && shownBar) bar(shownBar[0], shownBar[1], shownBar[2]);
+    if (!live(v)) return; var was = v.hereId; v.hereId = f ? f.id : 0;
+    if (f && f.need && f.note && !f.value && v.filled && v.act === 'show' && was !== f.id && shownBar) { offer(v, f); bar(v.count ? t('b_filled', v.count.done, v.count.done + v.count.need) : shownBar[0], f.note, t('b_show')); return; }
+    if (offer(v, f) && shownBar) bar(shownBar[0], shownBar[1], shownBar[2]);
   }
   // What the button under the page offers: to write, to improve the person's own words, to change an answer, or to go to a question.
   function offer(v, f) {
@@ -57,6 +59,9 @@
     var n = await evaluate('__nemi.fresh()');
     if (n >= 3 || (n >= 1 && /form|apply|application|career|recruit/i.test(p.url) && !p.login)) {
       v.act = 'fill';
+      // Some forms load the whole page again after one choice. It is the same form: fill it again without asking, but never in a circle.
+      var key = pageKey(p.url); v.fills = v.fills || {};
+      if (!v.auto && v.did && v.didAt === key && (v.fills[key] || 0) < 4 && !/^http:/.test(p.url)) v.auto = true;
       if (v.auto && !/^http:/.test(p.url)) { v.auto = false; await fill(v); return; }
       bar(t('b_form'), /^http:/.test(p.url) ? t('b_http') : '', t('b_fill'));
     } else if (p.thanks) { v.act = 'done'; bar(t('b_thanks'), '', t('done')); }
@@ -79,6 +84,7 @@
   // A check that is still there after 25 seconds is not going to pass in here.
   function late(v, turn) { wait(25000).then(function () { if (live(v) && v.turn === turn && !v.grab) return evaluate('window.__nemi?__nemi.wall():false').then(function (w) { if (w && live(v) && v.turn === turn) { v.act = 'outside'; bar(t('b_wall'), t('b_wall_again'), t('b_browser')); } }); }).catch(function () { /* the page moved on */ }); }
   function host(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+  function pageKey(u) { try { var x = new URL(u); return x.hostname + x.pathname; } catch (e) { return String(u); } }
 
   function sign(f) { return Match.qkey(f.section + ' ' + f.label) + '#' + (f.options || []).length; }
   // The advert, for the AI. When the list gave only a line or two, the page itself is read.
@@ -87,6 +93,7 @@
   async function fill(v, again) {
     var turn = ++v.turn, on = function () { return live(v) && v.turn === turn; };
     v.act = ''; v.filled = false; v.due = false;
+    v.fills = v.fills || {}; var pk = pageKey((v.page || {}).url || v.url); v.fills[pk] = (v.fills[pk] || 0) + 1; v.didAt = pk;
     bar(t('b_reading'), t('b_wait'));
     await inject();
     await evaluate('__nemi.begin();__nemi.scan()');
@@ -95,6 +102,8 @@
     async function put(list) { if (list.length) await evaluate('__nemi.fill(' + JSON.stringify(list) + ')'); return settle(v, turn); }
     if (!await restore(v, put)) return;
     var fields = await evaluate('__nemi.fields()') || [], d = Store.d, me = d.me;
+    // The page loaded again and kept the answers: they still count as filled.
+    if (v.fills[pk] > 1 && !await put(fields.filter(function (f) { return f.value && f.kind !== 'secret' && f.kind !== 'file'; }).map(function (f) { return { id: f.id, keep: true }; }))) return;
     // Some employers say answers must not come from AI. The person decides: the AI still writes, and we say plainly that it is only a draft.
     noAi(v, fields.map(function (f) { return f.label; }).join(' '));
     var useAi = AI.ready(), ctx = { job: v.job, answers: d.answers, letter: v.app.letter, cvText: v.app.cvText || Docs.cvText(me, {}), source: v.job.sample ? '' : (Jobs.SOURCES[v.job.src] || {}).name, ai: useAi };
@@ -162,7 +171,13 @@
     // Every question that is still empty is shown in yellow, except those a page marks as optional.
     var stars = fields.filter(function (f) { return f.required; }).length >= 3; // the page marks what it needs
     need = need.concat(rest).filter(function (f) { return f.required || !stars && !f.optional && f.kind !== 'file' && Match.keyOf(f) !== 'never' || f.kind === 'file' && /cv|resume/i.test(f.label); });
-    if (!await put(need.map(function (f) { var k = Match.keyOf(f); return { id: f.id, need: true, note: notes[f.id] || (k === 'salary' || k === 'notice' ? t('d_' + k) : k === 'consent' ? t('b_agree') : f.kind === 'file' ? t('b_file') : '') }; }))) return;
+    // Every yellow box says why it was left: in the bar when it is tapped, and in a line under it.
+    var asked = {}; ask.forEach(function (f) { asked[f.id] = 1; });
+    function why(f) { var k = Match.keyOf(f); return notes[f.id] || (k === 'salary' || k === 'notice' ? t('d_' + k) : k === 'consent' ? t('b_agree') : f.kind === 'file' ? t('b_file') : k === 'never' || f.kind === 'secret' ? t('r_only') : (more.why[f.id] || plan.why[f.id]) === 'choice' ? t('r_choice') : asked[f.id] && !has[f.id] && !useAi ? t('r_ai_off') : asked[f.id] && !has[f.id] && v.ai.code ? t('r_ai_down') : ''); }
+    if (!await put(need.map(function (f) { return { id: f.id, need: true, note: why(f), tip: t('r_you') }; }))) return;
+    // An answer that the page did not take is said plainly, so the person does not wait for it.
+    var end = await evaluate('__nemi.fields()') || [], failed = end.filter(function (f) { return f.failed && !f.value && f.kind !== 'file'; });
+    if (failed.length && !await put(failed.map(function (f) { return { id: f.id, need: true, note: t(f.kind === 'text' ? 'r_box' : 'r_choice'), tip: t('r_you') }; }))) return;
     await evaluate('__nemi.rewind()');
     // Where the button goes when no question is chosen: the first one that is empty, or else the first one the AI wrote.
     var words = (await evaluate('__nemi.fields()') || []).filter(helps); v.ask = (words.filter(function (f) { return !f.value; })[0] || words[0] || {}).id;
@@ -231,7 +246,7 @@
           if (p.n >= 1) v.due = true;
           v.auto2 = v.auto2 || {};
           if (v.due && !p.w && !/^http:/.test(p.u) && (v.auto2[p.s] || 0) < 2) { v.auto2[p.s] = (v.auto2[p.s] || 0) + 1; await fill(v).catch(function (e) { console.warn('next step: ' + e.message); if (live(v)) { v.act = 'fill'; bar(t('b_new'), '', t('b_fill')); } }); }
-          else if (v.due && !p.w) { v.due = false; v.act = 'fill'; v.filled = false; v.last = ''; bar(t('b_new'), '', t('b_fill')); }
+          else if (v.due && !p.w) { v.due = false; v.last = ''; await evaluate('__nemi.rest(' + JSON.stringify(t('r_you')) + ')'); await count(v); } // filled twice already: what is still empty is theirs, in yellow
           else await count(v);
         } else if (!v.act && !v.grab && !v.page.login && await evaluate('__nemi.open()')) { v.act = ''; }
         else if (!v.act && !v.grab && !v.page.checking && await evaluate('__nemi.checking()')) { v.page.checking = true; v.act = 'outside'; bar(t('b_wall'), t('b_wall_in'), t('b_browser')); }
@@ -268,7 +283,7 @@
         if (!o.app.useOwn && d.cv) files.push({ name: d.cv.file, label: t('f_own') });
       }
       v.done = new Promise(function (r) { v.end = r; });
-      await NB.call('jobOpen', { url: o.url, title: t('b_loading'), sub: t('b_wait'), files: files, otherFile: t('f_other'), words: { popup: t('b_popup'), again: t('b_again'), leave: t('b_leave'), stay: t('b_stay'), close: t('b_close') } });
+      await NB.call('jobOpen', { url: o.url, title: t('b_loading'), sub: t('b_wait'), files: files, otherFile: t('f_other'), words: { popup: t('b_popup'), again: t('b_resend'), leave: t('b_leave'), stay: t('b_stay'), close: t('b_close') } });
       watch(v);
       return v.done; // { learned, count, page, grabbed, mail }
     }

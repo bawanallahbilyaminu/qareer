@@ -163,7 +163,7 @@ e_day: ['Your free AI has done all it can for today. It starts again at {x}.', '
   b_tap: ['✎ AI can help you write answers', '✎ AI za ta taimaka maka rubuta amsoshi'],
   b_write_or: ['Type a few words, then press the button below.', 'Rubuta kalmomi kaɗan, sannan ka danna maɓallin da ke ƙasa.'],
   b_popup: ['This page wants to open another page. Open it?', 'Shafin yana son buɗe wani shafi. A buɗe?'],
-  b_again: ['Opening this page again may send your answers a second time. Go on?', 'Sake buɗe shafin zai iya tura amsoshinka karo na biyu. A ci gaba?'],
+  b_resend: ['Opening this page again may send your answers a second time. Go on?', 'Sake buɗe shafin zai iya tura amsoshinka karo na biyu. A ci gaba?'],
   b_wall: ['This website is checking that you are a person', 'Shafin yana duba ko kai mutum ne'],
   b_wall_sub: ['Do the check yourself, then wait a moment.', 'Yi gwajin da kanka, sannan ka jira kaɗan.'],
   b_wall_again: ['The check does not finish inside the app. Your browser can pass it.', 'Gwajin ba ya ƙarewa a cikin manhajar. Burauzarka za ta iya.'],
@@ -244,6 +244,13 @@ e_day: ['Your free AI has done all it can for today. It starts again at {x}.', '
   al_no_t: ['Your phone does not let Qareer show notifications', 'Wayarka ba ta bari Qareer ta nuna sanarwa'], al_no_s: ['Turn on notifications for Qareer in your phone settings, then come back and turn on Job alerts in My details.', 'Kunna sanarwar Qareer a saitunan wayarka, sannan ka dawo ka kunna Sanarwar ayyuka a Bayanaina.'], al_set: ['Open the settings', 'Buɗe saituna'],
   nt_new1: ['A new job fits you', 'Sabon aiki ya dace da kai'], nt_new: ['{x} new jobs fit you', 'Sababbin ayyuka {x} sun dace da kai'], nt_ends0: ['Closes today', 'Zai rufe yau'], nt_ends1: ['Closes tomorrow', 'Zai rufe gobe'], nt_ends2: ['Closes in 2 days', 'Zai rufe nan da kwana 2'], nt_talk0: ['Your interview is today', 'Tattaunawarka yau ce'], nt_talk1: ['Your interview is tomorrow', 'Tattaunawarka gobe ce'], nt_late: ['{x} days and no answer', 'Kwana {x} ba amsa'],
   nt_many: ['{x} reminders about your jobs', 'Tunatarwa {x} game da ayyukanka'], nl_ends: ['Closing', 'Zai rufe'], nl_talk: ['Interview', 'Tattaunawa'], nl_late: ['No answer yet', 'Babu amsa tukuna'],
+  // 1.6.0: why a yellow box was left
+  r_you: ['Please fill this one yourself.', 'Don Allah ka cike wannan da kanka.'],
+  r_only: ['Only you may answer this one.', 'Kai kaɗai za ka iya amsa wannan.'],
+  r_box: ['This box did not take the answer. Please type it yourself.', 'Akwatin nan bai karɓi amsar ba. Don Allah ka rubuta da kanka.'],
+  r_choice: ['Your answer is not among these choices. Please choose one yourself.', 'Amsarka ba ta cikin zaɓuɓɓukan nan. Don Allah ka zaɓa da kanka.'],
+  r_ai_off: ['No AI is connected, so this one is for you to write.', 'Ba a haɗa AI ba, saboda haka kai za ka rubuta wannan.'],
+  r_ai_down: ['The AI did not answer this one. Write it yourself, or tap Try again.', 'AI bai amsa wannan ba. Rubuta da kanka, ko ka danna Sake gwadawa.'],
   // 1.6.0: say in your own words what to change
   ok: ['OK', 'To'],
   cv_change: ['Want to change something?', 'Kana son canza wani abu?'],

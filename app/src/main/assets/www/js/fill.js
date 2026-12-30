@@ -123,7 +123,7 @@
     var old = known.get(f.el);
     f.id = old || serial++;
     known.set(f.el, f.id);
-    if (byId[f.id]) { var o = byId[f.id]; f.mark = o.mark; f.done = o.done; f.note = o.note; f.round = o.round; f.said = o.said; f.wrote = o.wrote; f.first = o.first; if (f.btn && !f.options) f.options = o.options; } else fresh1.push(f);
+    if (byId[f.id]) { var o = byId[f.id]; f.mark = o.mark; f.done = o.done; f.note = o.note; f.round = o.round; f.said = o.said; f.wrote = o.wrote; f.first = o.first; f.tip = o.tip; f.tipEl = o.tipEl; f.failed = o.failed; f.seen = o.seen; if (f.btn && !f.options) f.options = o.options; } else fresh1.push(f);
     fields.push(f); byId[f.id] = f;
     return f;
   }
@@ -227,7 +227,19 @@
     });
     fields.sort(function (a, b) { return a.el === b.el ? 0 : a.show.compareDocumentPosition(b.show) & 4 ? -1 : 1; });
     fields.forEach(function (f) { f.section = section(f.show); });
+    // Many pages draw a question again after every answer: same words, new box. It is the same question, with what we knew about it.
+    if (fresh1.length) {
+      var gone = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (o) { return !o.el.isConnected && (o.mark || o.done || o.seen); });
+      fresh1 = fresh1.filter(function (f) {
+        var l = gone.filter(function (x) { return x.kind === f.kind && x.label === f.label && x.section === f.section; }), o = l.filter(function (x) { return (x.name || '') === (f.name || ''); })[0] || l[0]; if (!o) return true;
+        gone.splice(gone.indexOf(o), 1); delete byId[f.id]; f.id = o.id; known.set(f.el, f.id); byId[f.id] = f;
+        f.mark = o.mark; f.done = o.done; f.note = o.note; f.tip = o.tip; f.round = o.round; f.said = o.said; f.wrote = o.wrote; f.first = o.first; f.failed = o.failed; f.seen = o.seen; if (f.btn && !f.options) f.options = o.options;
+        if (touched.has(o.el)) touched.add(f.el); if (here === o.id) here = f.id;
+        if (f.mark) paint(f); return false;
+      });
+    }
     fresh1.forEach(function (f) { f.first = read(f); }); fresh1 = []; // what the page itself had put there
+    sweep();
     return fields;
   }
   // The advert without the website's own menus around it.
@@ -471,7 +483,27 @@
   }
 
   // ---------- colours: blue = filled, yellow = needs the person ----------
+  // Why a yellow box is left to the person, in a line under it. The words are drawn by a style, so the page's own text stays as it was.
+  var tips = [];
+  function sweep() { tips = tips.filter(function (x) { var f = byId[x.id]; if (f && f.mark === 'need' && f.tipEl === x.el && x.el.isConnected && f.show.isConnected) return true; if (x.el.parentNode) x.el.parentNode.removeChild(x.el); if (f && f.tipEl === x.el) f.tipEl = null; return false; }); }
+  function tip(f) {
+    var words = f.mark === 'need' ? f.note || f.tip || '' : '';
+    if (f.tipEl && (!words || !f.tipEl.isConnected)) { if (f.tipEl.parentNode) f.tipEl.parentNode.removeChild(f.tipEl); f.tipEl = null; }
+    if (!words) return;
+    if (f.tipEl) { f.tipEl.setAttribute('data-qareer-tip', words); return; }
+    try {
+      var at = f.show, W = win(at), row = function (p) { var c = W.getComputedStyle(p), d = c.display; return /flex/.test(d) && !/column/.test(c.flexDirection) || /grid|table-row|^inline$/.test(d); };
+      if (/^(TD|TH|LI|TR|BODY|HTML)$/.test(at.tagName)) return;
+      for (var i = 0; i < 3 && at.parentElement && row(at.parentElement); i++) at = at.parentElement;
+      if (!at.parentElement || row(at.parentElement) || /^(TR|TBODY|TABLE|UL|OL|SELECT|BODY|HTML)$/.test(at.parentElement.tagName) || /^(TD|TH|LI|TR)$/.test(at.tagName)) return;
+      var root = at.getRootNode(), home = root.head || root;
+      if (!home.querySelector('style[data-qareer]')) { var st = document.createElement('style'); st.setAttribute('data-qareer', '1'); st.textContent = '[data-qareer-tip]{display:block!important;clear:both!important;float:none!important;position:static!important;width:auto!important;height:auto!important;margin:5px 0 8px!important;padding:0!important;border:0!important;background:none!important;font:13px/1.35 sans-serif!important;color:#7A4B00!important;text-align:left!important;white-space:normal!important}[data-qareer-tip]::after{content:"Qareer: " attr(data-qareer-tip)}'; home.appendChild(st); }
+      var d = document.createElement('div'); d.setAttribute('data-qareer-tip', words); d.setAttribute('aria-hidden', 'true');
+      at.parentElement.insertBefore(d, at.nextSibling); f.tipEl = d; tips.push({ id: f.id, el: d });
+    } catch (e) { /* a page that will not take it still has the bar */ }
+  }
   function paint(f) {
+    tip(f);
     var s = f.show.style;
     if (f.mark === 'need') { s.setProperty('outline', '3px solid #FFB21A', 'important'); s.setProperty('outline-offset', '3px', 'important'); s.setProperty('background-color', '#FFF3D6', 'important'); }
     else if (f.mark === 'check') { s.setProperty('outline', '2px dashed #1E2A78', 'important'); s.setProperty('outline-offset', '3px', 'important'); s.setProperty('background-color', '#EEF0FF', 'important'); }
@@ -516,7 +548,7 @@
     fields: function () {
       return fields.map(function (f) {
         return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, options: f.options, blank: f.blank, required: f.required, optional: !f.required && !!optional[f.label], max: f.max, hint: f.hint, auto: f.auto, name: f.name, accept: f.accept,
-          value: read(f), touched: touched.has(f.el), done: !!f.done };
+          value: read(f), touched: touched.has(f.el), done: !!f.done, failed: !!f.failed, mark: f.mark || '' };
       });
     },
     page: function () {
@@ -542,8 +574,9 @@
         for (var i = 0; i < plan.length; i++) {
           var a = plan[i], f = byId[a.id];
           if (!f || !f.el.isConnected || touched.has(f.el) && !a.mine) continue;
-          f.note = a.note || '';
-          if (a.need) { if (!read(f)) { f.mark = 'need'; paint(f); } continue; }
+          if (a.keep) { if (read(f) && !f.mark) { f.done = 1; f.wrote = f.wrote || read(f); f.mark = 'ok'; f.seen = 1; paint(f); } continue; }
+          f.note = a.note || ''; f.tip = a.tip || f.tip || ''; f.seen = 1;
+          if (a.need) { if (!read(f)) { f.mark = 'need'; } paint(f); continue; }
           if (a.fix && read(f)) { f.done = 1; f.wrote = read(f); f.mark = 'check'; paint(f); continue; }
           var ok = false;
           try {
@@ -551,7 +584,7 @@
             // On a slow phone a menu can open too late. When the answer is on its list, one more try.
             if (!ok && f.kind === 'combo' && f.el.isConnected && !touched.has(f.el) && f.options && best1(f.options, a.text || f.options[(a.pick || [])[0]] || a.value)) { await tick(400); ok = !!read(f) || await write(f, a); }
           } catch (e) { ok = false; }
-          f.done = ok ? 1 : 0; if (ok) f.wrote = read(f);
+          f.done = ok ? 1 : 0; f.failed = !ok; if (ok) f.wrote = read(f);
           f.mark = ok ? (a.mine ? 'mine' : a.check ? 'check' : 'ok') : 'need'; if (ok && a.mine) touched.add(f.el);
           paint(f);
         }
@@ -581,7 +614,7 @@
     rewind: function () { at = -1; },
     begin: function () { round++; },
     count: function () {
-      var done = 0, need = 0, check = 0;
+      var done = 0, need = 0, check = 0; sweep();
       // Some pages remove the file box once a file is in it.
       Object.keys(byId).forEach(function (k) { var f = byId[k]; if (f.kind === 'file' && f.done && f.round === round && fields.indexOf(f) < 0 && !f.el.isConnected) done++; });
       fields.forEach(function (f) {
@@ -595,11 +628,13 @@
       return { done: done, need: need, check: check };
     },
     open: openSections,
+    // Questions that are on the page, empty, and that nobody has marked: they are the person's, in yellow.
+    rest: function (tipWords) { var n = 0; fields.forEach(function (f) { if (!f.mark && f.kind !== 'secret' && f.kind !== 'tick' && f.kind !== 'file' && shown(f.show) && !read(f)) { f.mark = 'need'; f.tip = tipWords || ''; f.seen = 1; paint(f); n++; } }); return n; },
     fresh: function () {
-      var before = fields, n = 0;
-      var had = before.map(function (f) { return f.el; });
+      var before = fields, n = 0, had = {};
+      before.forEach(function (f) { had[f.id] = 1; });
       collect();
-      fields.forEach(function (f) { if (had.indexOf(f.el) < 0 && f.kind !== 'secret') n++; });
+      fields.forEach(function (f) { if (!had[f.id] && f.kind !== 'secret') n++; });
       return n;
     },
     // Which questions are on screen, so that the same step is not filled over and over.
@@ -619,7 +654,7 @@
       var a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
       var f = fields.filter(function (x) { return x.el === a; })[0]; if (f) here = f.id;
       f = byId[here]; if (!f || !f.el.isConnected || !shown(f.show)) return null;
-      return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, max: f.max, hint: f.hint, note: f.note || '', value: read(f), mine: touched.has(f.el) && read(f) !== f.wrote };
+      return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, max: f.max, hint: f.hint, note: f.note || '', need: f.mark === 'need', value: read(f), mine: touched.has(f.el) && read(f) !== f.wrote };
     },
     ways: ways, wall: wall, checking: checking,
     // Answers the person gave themselves: what a field holds now, when neither we nor the page put it there.

@@ -382,7 +382,7 @@
     oneFile: oneFile, wordFile: wordFile, firm: firm, norm: norm, noCite: noCite, plain: plain, fits: fits, echo: echo, detail: detail, qkey: qkey, keyOf: keyOf, kindOf: kindOf, shape: shape, topEdu: topEdu, unfinished: unfinished, months: months, age: age, eduKind: eduKind, QUAL: QUAL, RANK: RANK, pickText: pickText, localPhone: local,
     // Sorts the page's questions: plan = ready answers, ask = for the AI, need = only the person can answer.
     plan: function (fields, me, ctx) {
-      var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };
+      var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {}, why: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };
       fields.forEach(function (f) {
         if (f.kind === 'secret') return;
         // Already answered. A menu may show a first choice nobody made, so only skip menus we or the person set.
@@ -413,7 +413,7 @@
         if (!s && mem) s = fit(f, shape(f, mem));
         if (s) { if (!plain(f) && f.kind === 'text') s.check = true; put(s); return; }
         // Facts about the person that we do not have must come from the person, not from the AI.
-        if (key && ['letter', 'both', 'cvText', 'years', 'skills', 'jobTitle'].indexOf(key) < 0) { out.need.push(f); return; }
+        if (key && ['letter', 'both', 'cvText', 'years', 'skills', 'jobTitle'].indexOf(key) < 0) { if (a && f.kind !== 'text') out.why[f.id] = 'choice'; out.need.push(f); return; } // we know it, but it is not among the page's choices
         if (f.kind === 'tick') { out.need.push(f); return; }
         out.ask.push(f);
       });
