@@ -128,6 +128,7 @@
     return f;
   }
 
+  var DOCCV = /(^|[^a-z])(cv|c\.v\.?|resume|r\u00e9sum\u00e9|curriculum vitae)([^a-z]|$)/i, DOCMORE = /cover|motivation|letter|certificate|passport|transcript|diploma|other/i;
   function collect() {
     fields = [];
     // A form that opened over the page: what lies behind it cannot be reached by the person, so it is left alone.
@@ -229,15 +230,23 @@
     fields.forEach(function (f) { f.section = section(f.show); });
     // Many pages draw a question again after every answer: same words, new box. It is the same question, with what we knew about it.
     if (fresh1.length) {
-      var gone = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (o) { return !o.el.isConnected && (o.mark || o.done || o.seen); });
+      var gone = Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (o) { return !o.el.isConnected; }); // also boxes we have not touched yet: a slow phone may draw them again before we get there
       fresh1 = fresh1.filter(function (f) {
         var l = gone.filter(function (x) { return x.kind === f.kind && x.label === f.label && x.section === f.section; }), o = l.filter(function (x) { return (x.name || '') === (f.name || ''); })[0] || l[0]; if (!o) return true;
         gone.splice(gone.indexOf(o), 1); delete byId[f.id]; f.id = o.id; known.set(f.el, f.id); byId[f.id] = f;
         f.mark = o.mark; f.done = o.done; f.note = o.note; f.tip = o.tip; f.round = o.round; f.said = o.said; f.wrote = o.wrote; f.first = o.first; f.failed = o.failed; f.seen = o.seen; if (f.btn && !f.options) f.options = o.options;
         if (touched.has(o.el)) touched.add(f.el); if (here === o.id) here = f.id;
+        if (f.mark === 'need' && read(f)) f.mark = f.done ? 'ok' : '';
         if (f.mark) paint(f); return false;
       });
     }
+    // Some forms ask what kind of document it is first, and take the file after. That choice and the file box go together.
+    var kinds = fields.filter(function (f) { return (f.kind === 'select' || f.kind === 'one') && f.options && f.options.some(function (o) { return DOCCV.test(o); }) && (f.options.some(function (o) { return DOCMORE.test(o); }) || /document|attach|file|upload/i.test(f.label)); });
+    fields.forEach(function (f, i) {
+      f.doc = kinds.indexOf(f) >= 0; f.docOf = null; if (f.kind !== 'file' || !kinds.length) return;
+      for (var a = i - 1; a >= 0 && fields[a].kind !== 'file'; a--) if (fields[a].doc) { f.docOf = fields[a].id; return; }
+      for (var b = i + 1; b < fields.length && fields[b].kind !== 'file'; b++) if (kinds.indexOf(fields[b]) >= 0) { f.docOf = fields[b].id; return; }
+    });
     fresh1.forEach(function (f) { f.first = read(f); }); fresh1 = []; // what the page itself had put there
     sweep();
     return fields;
@@ -548,7 +557,7 @@
     fields: function () {
       return fields.map(function (f) {
         return { id: f.id, kind: f.kind, type: f.type, label: f.label, section: f.section, options: f.options, blank: f.blank, required: f.required, optional: !f.required && !!optional[f.label], max: f.max, hint: f.hint, auto: f.auto, name: f.name, accept: f.accept,
-          value: read(f), touched: touched.has(f.el), done: !!f.done, failed: !!f.failed, mark: f.mark || '' };
+          value: read(f), touched: touched.has(f.el), done: !!f.done, failed: !!f.failed, mark: f.mark || '', doc: !!f.doc, docOf: f.docOf };
       });
     },
     page: function () {
@@ -573,7 +582,10 @@
         var y = window.pageYOffset;
         for (var i = 0; i < plan.length; i++) {
           var a = plan[i], f = byId[a.id];
-          if (!f || !f.el.isConnected || touched.has(f.el) && !a.mine) continue;
+          if (!f) continue;
+          // The page drew this box again while we worked: the reason is kept, and the new box takes it over.
+          if (!f.el.isConnected) { if (a.need && !f.done) { f.note = a.note || ''; f.tip = a.tip || f.tip || ''; f.seen = 1; f.mark = 'need'; } continue; }
+          if (touched.has(f.el) && !a.mine) continue;
           if (a.keep) { if (read(f) && !f.mark) { f.done = 1; f.wrote = f.wrote || read(f); f.mark = 'ok'; f.seen = 1; paint(f); } continue; }
           f.note = a.note || ''; f.tip = a.tip || f.tip || ''; f.seen = 1;
           if (a.need) { if (!read(f)) { f.mark = 'need'; } paint(f); continue; }
@@ -609,6 +621,10 @@
         return ok;
       } catch (e) { f.mark = 'need'; paint(f); return false; }
     },
+    // The page took the file we put in (its box is empty again): the next document can go in.
+    docWait: function () { return fields.some(function (f) { return f.kind === 'file' && f.docOf != null && f.done && f.el.isConnected && !(f.el.files && f.el.files.length); }); },
+    docNext: function (id) { var f = byId[id]; if (f) { f.done = 0; f.mark = ''; paint(f); } },
+    has: function (text) { return !!text && (document.body.innerText || '').toLowerCase().indexOf(String(text).toLowerCase()) >= 0; },
     state: function () { return state; },
     // Numbers for the bar at the top. "fresh" = visible questions that appeared after the last fill (a new page of the form).
     rewind: function () { at = -1; },

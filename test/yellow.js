@@ -32,7 +32,7 @@ document.getElementById('p').addEventListener('change', function () { setTimeout
   const J = (f, a) => S.jobPage().evaluate(f, a), bars = () => S.calls.filter(c => /^bar /.test(c)), close = async () => { await S.event('jobClosed'); await S.tap('Not yet').catch(() => {}); await S.ui.evaluate(() => NB.event('back')); await S.sleep(200); };
   // ---------- a page that draws its boxes again ----------
   await open(0); await S.until(() => S.bar && S.bar.button === 'Fill it', 'form'); await S.event('jobButton'); await S.until(() => S.bar && /answers filled/.test(S.bar.title), 'filled', 25000); await S.sleep(2500);
-  check('three are filled and three are left', /3 of 6 answers filled/.test(S.bar.title) && /3 need you, in yellow/.test(S.bar.sub), S.bar); check('the button shows them, it does not offer to fill again', S.bar.button === 'Show me', S.bar);
+  check('three are filled and three are left', /3 of 6 answers filled/.test(S.bar.title) && /3 need you, in yellow/.test(S.bar.sub), [S.bar, await J(() => __nemi.fields().map(f => [f.id, f.label.slice(0, 12), f.value.slice(0, 8), f.mark, f.done])), S.calls.filter(c => /^bar /.test(c)).slice(-6)]); check('the button shows them, it does not offer to fill again', S.bar.button === 'Show me', S.bar);
   let tips = await J(() => [...document.querySelectorAll('[data-qareer-tip]')].map(d => [d.previousElementSibling.id.replace(/\d+$/, ''), d.getAttribute('data-qareer-tip'), getComputedStyle(d, '::after').content]));
   check('every yellow box says why under it', tips.length === 3, tips);
   const tip = k => (tips.filter(x => x[0] === k)[0] || [])[1] || '';

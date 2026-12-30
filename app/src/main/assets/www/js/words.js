@@ -245,6 +245,9 @@ e_day: ['Your free AI has done all it can for today. It starts again at {x}.', '
   nt_new1: ['A new job fits you', 'Sabon aiki ya dace da kai'], nt_new: ['{x} new jobs fit you', 'Sababbin ayyuka {x} sun dace da kai'], nt_ends0: ['Closes today', 'Zai rufe yau'], nt_ends1: ['Closes tomorrow', 'Zai rufe gobe'], nt_ends2: ['Closes in 2 days', 'Zai rufe nan da kwana 2'], nt_talk0: ['Your interview is today', 'Tattaunawarka yau ce'], nt_talk1: ['Your interview is tomorrow', 'Tattaunawarka gobe ce'], nt_late: ['{x} days and no answer', 'Kwana {x} ba amsa'],
   nt_many: ['{x} reminders about your jobs', 'Tunatarwa {x} game da ayyukanka'], nl_ends: ['Closing', 'Zai rufe'], nl_talk: ['Interview', 'Tattaunawa'], nl_late: ['No answer yet', 'Babu amsa tukuna'],
   // 1.6.0: why a yellow box was left
+  doc_press: ['{x} is in the box, as "{y}". If the page has an Upload or Add button beside it, press it.', '{x} tana cikin akwatin, a matsayin "{y}". Idan shafin yana da maɓallin Upload ko Add a kusa da shi, ka danna.'],
+  doc_press_more: ['{x} is in the box, as "{y}". Press the page\'s Upload or Add button. Then Qareer puts in your cover letter.', '{x} tana cikin akwatin, a matsayin "{y}". Danna maɓallin Upload ko Add na shafin. Sannan Qareer zai saka wasiƙarka.'],
+  doc_self: ['Choose the type of document here and attach your file yourself. Your files are in the list that opens.', 'Zaɓi irin takardar a nan, ka saka fayil ɗinka da kanka. Fayilolinka suna cikin jerin da zai buɗe.'],
   r_you: ['Please fill this one yourself.', 'Don Allah ka cike wannan da kanka.'],
   r_only: ['Only you may answer this one.', 'Kai kaɗai za ka iya amsa wannan.'],
   r_box: ['This box did not take the answer. Please type it yourself.', 'Akwatin nan bai karɓi amsar ba. Don Allah ka rubuta da kanka.'],

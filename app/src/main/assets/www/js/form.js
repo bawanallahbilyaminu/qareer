@@ -61,7 +61,7 @@
       v.act = 'fill';
       // Some forms load the whole page again after one choice. It is the same form: fill it again without asking, but never in a circle.
       var key = pageKey(p.url); v.fills = v.fills || {};
-      if (!v.auto && v.did && v.didAt === key && (v.fills[key] || 0) < 4 && !/^http:/.test(p.url)) v.auto = true;
+      if (!v.auto && (v.did || v.fills[key]) && v.didAt === key && (v.fills[key] || 0) < (v.docs && v.docs.sent ? 9 : 4) && !/^http:/.test(p.url)) v.auto = true;
       if (v.auto && !/^http:/.test(p.url)) { v.auto = false; await fill(v); return; }
       bar(t('b_form'), /^http:/.test(p.url) ? t('b_http') : '', t('b_fill'));
     } else if (p.thanks) { v.act = 'done'; bar(t('b_thanks'), '', t('done')); }
@@ -90,7 +90,9 @@
   // The advert, for the AI. When the list gave only a line or two, the page itself is read.
   function advert(v) { var j = v.job, a = String(j.text || j.brief || ''), p = (v.page || {}).text || ''; return a.length > 400 || p.length < a.length ? j : Object.assign({}, j, { text: p.slice(0, 7000) }); }
 
-  async function fill(v, again) {
+  // While a fill is running the watcher keeps its hands off the bar.
+  async function fill(v, again) { v.working = (v.working || 0) + 1; try { return await fill0(v, again); } finally { v.working--; } }
+  async function fill0(v, again) {
     var turn = ++v.turn, on = function () { return live(v) && v.turn === turn; };
     v.act = ''; v.filled = false; v.due = false;
     v.fills = v.fills || {}; var pk = pageKey((v.page || {}).url || v.url); v.fills[pk] = (v.fills[pk] || 0) + 1; v.didAt = pk;
@@ -110,6 +112,40 @@
     var plan = Match.plan(fields, me, ctx);
     v.danger = plan.danger;
     bar(t('b_filling'), '');
+    // "Choose the type of document, then attach it": one document at a time, CV first. The person presses the page's own Upload button.
+    async function docs(list) {
+      var S = list.filter(function (f) { return f.doc; })[0]; if (!S) return true;
+      var file = function (l) { return l.filter(function (f) { return f.kind === 'file' && f.docOf === S.id; })[0]; }, F = file(list), D = v.docs = v.docs || { done: {}, tries: {} };
+      var at = function (re) { for (var i = 0; i < S.options.length; i++) if (re.test(S.options[i]) && !(S.blank && S.blank[i])) return i; return -1; };
+      var cvI = at(/(^|[^a-z])(cv|c\.v\.?|resume|r\u00e9sum\u00e9|curriculum vitae)([^a-z]|$)/i), leI = at(/cover|motivation|letter of (interest|application|intent)|application letter/i);
+      var one = v.app.both && (v.app.one === undefined ? Match.oneFile(advert(v).text) || Match.oneFile((v.page || {}).text) : v.app.one), want = one ? ['both'] : leI >= 0 ? ['cv', 'letter'] : ['cv'];
+      v.docSay = null;
+      if (D.cur && D.sent && !(F && F.value)) {
+        // Did the page take it? It lists the file, or its choice went back to the start. If not, the same document goes in again.
+        if (await evaluate('__nemi.has(' + JSON.stringify(D.name) + ')') || !S.value || S.value !== D.opt) D.done[D.cur] = 1;
+        D.cur = ''; D.sent = false; if (F) await evaluate('__nemi.docNext(' + F.id + ')');
+      }
+      if (D.cur && D.sent) { v.docSay = D.say; return true; } // still waiting in its box
+      var next = want.filter(function (k) { return !D.done[k]; })[0]; if (!next) return true;
+      var note = function (f, n) { return put([{ id: f.id, need: true, note: n, tip: n }]); };
+      if ((D.tries[next] = (D.tries[next] || 0) + 1) > 3) return note(F || S, t('doc_self'));
+      var opt = S.options[next === 'letter' ? leI : cvI], name = next === 'cv' ? v.app.useOwn && d.cv ? d.cv.file : v.app.cv : next === 'letter' ? v.app.letterFile : v.app.both;
+      if (S.value !== opt) {
+        var a = Match.shape(S, { text: opt, wants: [opt] }); if (!a) return note(S, t('doc_self'));
+        if (!await put([a])) return false;
+        await wait(700); await evaluate('__nemi.scan()'); if (!await settle(v, turn)) return false; // the page may load again here: then it starts from the top by itself
+        list = await evaluate('__nemi.fields()') || []; S = list.filter(function (f) { return f.doc; })[0] || S; F = file(list);
+      }
+      if (!F) return note(S, t('doc_self'));
+      if (name && F.accept && !accepts(F.accept, name) && accepts(F.accept, 'x.docx')) name = await Docs.word(v.app, next);
+      if (!name || !accepts(F.accept, name)) return note(F, t('b_file'));
+      var data = await NB.call('fileRead', { name: name }); if (!on()) return false;
+      if (data.length > 4000000 || !await evaluate('__nemi.attach(' + F.id + ',' + JSON.stringify(name) + ',' + JSON.stringify(mime(name)) + ',"' + data + '")')) return note(F, t('b_file'));
+      D.cur = next; D.sent = true; D.name = name; D.opt = opt; D.fid = F.id;
+      v.docSay = D.say = t(want.indexOf(next) < want.length - 1 ? 'doc_press_more' : 'doc_press', t(next === 'cv' ? 'f_cv' : next === 'letter' ? 'f_letter' : 'f_both'), opt);
+      return true;
+    }
+    if (!await docs(fields)) return;
     async function files(plan) {
       // The advert wants one file and the form has one place for it.
       if (v.app.both && (v.app.one === undefined ? Match.oneFile(advert(v).text) || Match.oneFile((v.page || {}).text) : v.app.one) && !plan.files.some(function (x) { return x.what === 'letter' || x.what === 'both'; })) {
@@ -183,6 +219,7 @@
     var words = (await evaluate('__nemi.fields()') || []).filter(helps); v.ask = (words.filter(function (f) { return !f.value; })[0] || words[0] || {}).id;
     v.filled = true; v.again = false; offer(v, null); v.act = 'show'; v.did = true; v.last = '';
     await count(v);
+    if (v.docSay && live(v) && v.count && !v.danger) bar(t('b_filled', v.count.done, v.count.done + v.count.need), v.docSay, v.count.need || v.count.check ? t('b_show') : '');
   }
   function accepts(a, name) { if (!a) return true; a = a.toLowerCase(); var ext = name.slice(name.lastIndexOf('.')).toLowerCase(); return a.indexOf(ext) >= 0 || a.indexOf('*/*') >= 0 || a.indexOf(mime(name)) >= 0 || a.indexOf('application/*') >= 0; }
   function sign2(x) { return Match.qkey(x.section + ' ' + x.label); }
@@ -234,15 +271,17 @@
       await wait(1000);
       if (!live(v) || !v.page || v.looking) continue;
       try {
-        var p = await evaluate('window.__nemi&&!__nemi.state().busy?{u:location.href,t:__nemi.page().thanks,n:__nemi.fresh(),l:__nemi.learned(),s:__nemi.sign(),w:__nemi.typing()}:null');
+        var p = await evaluate('window.__nemi&&!__nemi.state().busy?{u:location.href,t:__nemi.page().thanks,n:__nemi.fresh(),d:__nemi.docWait(),l:__nemi.learned(),s:__nemi.sign(),w:__nemi.typing()}:null');
         if (!p || !live(v)) continue;
         keep(v, p.l || []);
         if (v.peek) continue; // the person is on our screen, writing an answer
         await lookHere(v);
+        if (v.working) continue;
         if (v.act === 'done' && !p.t) { await look(v); continue; } // more questions opened: it was not sent after all
         if (p.t && v.act !== 'done') { v.act = 'done'; v.filled = false; bar(t('b_thanks'), '', t('done')); continue; }
         if (v.filled) {
           // The next step of the same form is filled by itself, once the person is not in the middle of typing.
+          if (p.d && !p.w && v.docs && v.docs.sent) { await fill(v).catch(function (e) { console.warn('next document: ' + e.message); }); continue; } // the page took one document: now the next
           if (p.n >= 1) v.due = true;
           v.auto2 = v.auto2 || {};
           if (v.due && !p.w && !/^http:/.test(p.u) && (v.auto2[p.s] || 0) < 2) { v.auto2[p.s] = (v.auto2[p.s] || 0) + 1; await fill(v).catch(function (e) { console.warn('next step: ' + e.message); if (live(v)) { v.act = 'fill'; bar(t('b_new'), '', t('b_fill')); } }); }

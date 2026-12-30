@@ -385,6 +385,7 @@
       var out = { plan: [], ask: [], need: [], files: [], danger: false, spare: {}, why: {} }, refN = {}, put = function (x) { out.plan.push(x); }, fit = function (f, a) { return a && (a.pick || fits(f, a.value || a.text)) ? a : null; };
       fields.forEach(function (f) {
         if (f.kind === 'secret') return;
+        if (f.doc || f.kind === 'file' && f.docOf != null) return; // the kind of document is chosen first, then the file: Form does these in turn
         // Already answered. A menu may show a first choice nobody made, so only skip menus we or the person set.
         if (f.value && (f.done || f.touched || f.kind !== 'select' && f.kind !== 'drop')) return;
         var key = keyOf(f);
