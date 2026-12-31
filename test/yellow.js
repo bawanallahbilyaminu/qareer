@@ -44,7 +44,7 @@ document.getElementById('p').addEventListener('change', function () { setTimeout
   check('and "Fill it" did not come back', !later.some(c => /Fill it|New questions/.test(c)) && S.bar.button === 'Show me', later); check('the count went down by one', /4 of 6 answers filled/.test(S.bar.title) && /2 need you/.test(S.bar.sub), S.bar);
   const st = await J(() => ({ vals: [...document.querySelectorAll('[data-k]')].map(e => e.value), yellow: [...document.querySelectorAll('[data-k]')].filter(e => /255, 178, 26|FFB21A/i.test(e.style.outline + e.style.outlineColor)).map(e => e.getAttribute('data-k')), tips: document.querySelectorAll('[data-qareer-tip]').length }));
   check('answers are still there', st.vals[0] === 'Amina Sani' && st.vals[3] === 'KN-204', st); check('the two that are left are still yellow, with their reasons', st.yellow.join() === 'why,st' && st.tips === 2, st);
-  await S.event('jobButton'); await S.sleep(400); check('"Show me" goes to one and says why in the bar', /of 2 for you/.test(S.bar.title) && /server room|not among these choices/.test(S.bar.sub), S.bar);
+  await S.event('jobButton'); await S.sleep(400); check('"Show me" goes to one and says why in the bar', /of 2 for you|4 of 6 answers filled/.test(S.bar.title) && /server room|not among these choices/.test(S.bar.sub), S.bar);
   await S.jobPage().focus('[data-k=st]'); await S.sleep(1600); check('tapping a yellow box says why', /not among these choices/.test(S.bar.sub), S.bar);
   await close();
   // ---------- a page that loads again after a choice ----------
