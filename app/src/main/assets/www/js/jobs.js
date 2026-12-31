@@ -324,6 +324,12 @@
     a = w(a); b = w(b); if (a.length > b.length) { var c = a; a = b; b = c; }
     return a.length > 1 && a.every(function (x) { return b.indexOf(x) >= 0; });
   }
+  // "Dangote" on one site and "Dangote Industries Limited" on another: a one-word name that the longer name begins with.
+  function lead(a, b) {
+    function w(x) { return plain(String(x || '').replace(/\(.*?\)/g, ' ')).split(' ').filter(Boolean); }
+    a = w(a); b = w(b); if (a.length > b.length) { var c = a; a = b; b = c; }
+    return a.length === 1 && b.length > 1 && a[0].length >= 6 && b[0] === a[0];
+  }
   // One job site loses the dash in "3\u20135 years" and writes "35 years". Nobody asks for that.
   function years(s) {
     return String(s || '').replace(/(\b(?:at least|minimum(?: of)?|over|than|up to)\s+)?\b(\d{2,3}) ?(?=years?\b|yrs\b)/ig, function (all, before, n) {
@@ -339,7 +345,7 @@
     var l = st.list.sort(function (a, b) { return (b.opened ? 1 : 0) - (a.opened ? 1 : 0) || RANK.indexOf(a.src) - RANK.indexOf(b.src); }).filter(function (j) {
       if ((j.closes && j.closes < today) || !(SOURCES[j.src] || {}).whole && !j.closes && j.date && j.date < old) return false;
       var same = j.org && !/recruitment|positions/i.test(j.title) ? plain(j.title) + '|' + plain(j.org) + '|' + (j.src === 'greenhouse' || j.src === 'jobicy' ? j.id : '') : j.id;
-      var name = plain(j.title), twin = same === j.id || j.src === 'greenhouse' || j.src === 'jobicy' ? null : (titles[name] || []).filter(function (o) { return (o.src !== j.src || (o.states || []).join() === (j.states || []).join()) && firm(o.org, j.org); })[0];
+      var name = plain(j.title), twin = same === j.id || j.src === 'greenhouse' || j.src === 'jobicy' ? null : (titles[name] || []).filter(function (o) { return (o.src !== j.src || (o.states || []).join() === (j.states || []).join()) && (firm(o.org, j.org) || o.src !== j.src && (o.states || []).join() === (j.states || []).join() && lead(o.org, j.org)); })[0];
       if (twin && !seen[same]) seen[same] = twin;
       if (seen[j.id] || seen[same]) { // the other site may know one more state for it
         var o = seen[same]; if (o && o.id !== j.id) (j.states || []).forEach(function (s) { o.states = o.states || []; if (o.states.indexOf(s) < 0) o.states.push(s); });

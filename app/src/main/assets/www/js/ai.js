@@ -26,7 +26,9 @@
     var t = String(text || '');
     t = t.replace(/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/gi, '[email]').replace(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/\S+/gi, '[link]')
       .replace(/(?:\+?234|\b0)[\s().\-]*[789][\s().\-]*[01](?:[\s().\-]*\d){8}\b/g, '[phone]').replace(/\b\d{10,11}\b/g, '[number]')
-      .replace(/(date of birth|d\.?o\.?b\.?|born)\s*[:\-]?\s*[^\n,;]{4,30}/gi, '$1: [removed]').replace(/^.*\b(address)\b\s*[:\-].*$/gim, '[address]');
+      .replace(/\b(date of birth|d\.?o\.?b\.?)(?![a-z])\s*[:\-]?\s*[^\n,;]{4,30}/gi, '$1: [removed]')
+      // "born on 3 May 1998", but never Borno, newborn or stubborn: those lost half a sentence here, and the state's name with it.
+      .replace(/\b(born)\b(?=\s*[:\-]|\s+(?:on|in)\b|\s*\d)\s*[:\-]?\s*[^\n,;]{4,30}/gi, '$1: [removed]').replace(/^.*\b(address)\b\s*[:\-].*$/gim, '[address]');
     [me.address, me.nin, me.dob, me.website].concat([me.first, me.last, me.middle].filter(function (n) { return n && n.length > 2; })).forEach(function (s) {
       if (s) t = t.replace(new RegExp('(^|[^A-Za-z])(' + String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![A-Za-z])', 'gi'), function (all, a, w, at, whole) {
         var next = whole.slice(at + all.length).match(/^ ([A-Za-z][\w'&.-]*)/), prev = (whole.slice(0, at) + a).match(/([A-Za-z][\w'&.-]*) $/); // to put it back on the phone
@@ -406,6 +408,8 @@
         t = a.kind === 'knowledge' ? plain(t) : honest(t, fa + ' ' + jt.replace(TOOL, '') + ' ' + f.label + ' ' + yearsIn(me));
         // The example in a question, copied back, is not their answer unless their own details say the same.
         if (t && Match.echo(f, t) && !Match.norm(t).split(' ').every(function (w) { return /^[\d.]+$/.test(w) || (' ' + Match.norm(fa).replace(/[.:/]/g, ' ') + ' ').indexOf(' ' + w.replace(/[.:/]/g, '') + ' ') >= 0; })) return { id: f.id, need: true, note: miss || window.t('b_example') };
+        // "8 years 9 months as a driver" in a box that takes only a number: the number at the start is the answer.
+        if (f.type === 'number' && t && !/^\d+(\.\d+)?$/.test(t)) { var lead = t.match(/^\D{0,12}(\d+(?:\.\d+)?)/); if (lead) t = lead[1]; }
         var got = t && Match.fits(f, t) ? Match.shape(f, { text: t, check: true }) : null;
         if (got && miss) got.note = miss;
         return got || left;
@@ -458,7 +462,7 @@
         + '- add_education: each certificate, school or course of study REQUEST tells about that is not in PERSON.education.\n'
         + '- add_skills, remove_skills, add_certificates, add_languages: short names, only what REQUEST says.\n'
         + (cv ? '- profile: the Profile of the CV as it should now read, when REQUEST asks to change it; else "". 2 or 3 sentences, no name.\n- line_under_name: likewise, under 8 words; else "".\n- bullets: only for a job whose bullet points must read differently in this CV: its "i" and all its bullet points as they should now be. For a job in add_work use i -1 for the first and -2 for the second. Leave out jobs that do not change.\n' : '- profile, line_under_name: "". bullets: empty.\n')
-        + '- cannot: when REQUEST asks for something that is none of these (their name, phone, email, address, a photo, colours, the layout), one short sentence' + (ha ? ' in Hausa' + HOOK : '') + ' that says it is changed in My details, or that it cannot be changed here. Else "".';
+        + '- cannot: when REQUEST asks for something that is none of these (their name, phone, email, address, a photo, colours, the layout), one short sentence' + (ha ? ' in Hausa' + HOOK : '') + ' that says it is changed in My details, or that it cannot be changed here. Also when REQUEST asks to add something PERSON already has, or to take out something PERSON does not have: one short sentence that says so. Else "".';
       var SC = O({ add_work: { type: 'array', items: W }, change_work: { type: 'array', items: O({ i: { type: 'integer' }, title: S, organisation: S, place: S, from: S, to: S, what_they_did: S, remove: { type: 'boolean' } }) }, add_education: { type: 'array', items: O({ qualification: S, course: S, school: S, grade: S, from: S, to: S }) },
           add_skills: L, remove_skills: L, add_certificates: L, add_languages: L, profile: S, line_under_name: S, bullets: { type: 'array', items: O({ i: { type: 'integer' }, bullets: L }) }, cannot: S });
       var r = await ask(PR, SC, 'write');

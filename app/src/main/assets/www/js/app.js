@@ -403,7 +403,7 @@
     },
     view: function (a, s) {
       var app = find(a.id), cv = a.what !== 'letter', name = a.what === 'both' ? app.both : cv ? app.cv : app.letterFile, ask = a.what !== 'both';
-      s.after = function () { if (cv) pages(document.getElementById('pp'), name, 99); if (a.ask) { a.ask = false; var q = document.getElementById('cq'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } } };
+      s.after = function () { if (cv) pages(document.getElementById('pp'), name, 99); if (!cv && a.now) { a.old = app.letter; document.getElementById('lt').value = a.now; a.now = ''; document.getElementById('lu').hidden = false; toast(t('lt_changed')); } if (a.ask) { a.ask = false; var q = document.getElementById('cq'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } } };
       // What was just typed is in every copy that is saved.
       async function keep() { var b = document.getElementById('lt'); if (!b) return; app.letter = b.value.trim(); await NB.call('fileSave', { name: app.letterFile, data: await Docs.letter(D().me, app.job, app.letter) }); Store.save(); }
       // "I also worked at ... as ...": the AI works out where it goes, and the person sees it before it is kept.
@@ -733,9 +733,19 @@
         return '<p class="grey" style="margin:12px 0 0">' + h(t('ch_tap', w.title)) + '</p><div class="opts">' + l.map(function (x) { return '<button class="opt tapin" type="button" style="text-align:left"' + on(function () { w.tasks = (w.tasks ? w.tasks + '\n' : '') + x.text; c.bullets = c.bullets.filter(function (b) { return b.i !== -n - 1; }); show(); }) + '>+ ' + h(x.label) + '</button>'; }).join('') + '</div>';
       }).join('');
       openSheet('<h2>' + h(o.title || t('ch_title')) + '</h2>' + (o.sub ? '<p class="grey" style="margin-top:4px">' + h(o.sub) + '</p>' : '') + (c.cannot ? '<div class="warn">' + h(c.cannot) + '</div>' : '') + Change.html(c, D().me, h) + taps
-        + '<div style="margin-top:16px">' + btn(o.yes || t('ch_save'), async function (b) { b.disabled = true; var added = Change.apply(c, D(), o.app || null); try { if (o.app) await remade(o.app); } catch (e) { console.warn('cv again: ' + e.message); } Store.save(); closeSheet(); if (o.done) o.done(added); })
+        + '<div style="margin-top:16px">' + btn(o.yes || t('ch_save'), async function (b) { b.disabled = true; var added = Change.apply(c, D(), o.app || null); try { if (o.app) await remade(o.app); } catch (e) { console.warn('cv again: ' + e.message); } Store.save(); closeSheet(); if (o.done) o.done(added); if (o.app) alsoLetter(o.app, c); })
         + btn(o.no || t('cancel'), function () { closeSheet(); if (o.onNo) o.onNo(); }, 'second') + '</div>');
     })();
+  }
+  // A job was just added to the CV. The letter was written before that, so it does not know. Offer once to mention it; the person reads the new letter before it is kept.
+  function alsoLetter(app, c) {
+    var w = (c.add_work || [])[0]; if (!w || !app.letter || !AI.ready() || app.job.sample) return;
+    var what = w.title + (w.org ? ' at ' + w.org : '') + (w.from ? ' (' + w.from + (w.to ? ' to ' + w.to : w.now ? ' to now' : '') + ')' : '') + (w.tasks ? ': ' + w.tasks.split('\n').join('; ') : '');
+    openSheet('<h2>' + h(t('lt_also')) + '</h2><p class="grey" style="margin:8px 0 18px">' + h(t('lt_also_sub', w.title)) + '</p>' + btn(t('lt_also_yes'), async function (b) {
+      b.disabled = true; b.textContent = t('ch_busy');
+      try { var now = await AI.reletter('Mention, where it helps for this job, my work as ' + what + '. Keep the rest as it is and do not make the letter longer than 260 words.', app.letter, D().me, app.job); closeSheet(); if (now && now !== app.letter) go('view', { id: app.id, what: 'letter', now: now }); else toast(t('ch_none_t')); }
+      catch (e) { closeSheet(); toast(errText(e)); }
+    }) + btn(t('lt_also_no'), closeSheet, 'second'));
   }
   // The CV file of one application, written again after its words or the person's details changed.
   async function remade(app) { var me = D().me; app.cvText = Docs.cvText(me, app.w || {}); await NB.call('fileSave', { name: app.cv, data: await Docs.cv(me, app.w || {}) }); if (app.both) await joined(app); }
