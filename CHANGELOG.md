@@ -1,5 +1,18 @@
 # What is new
 
+## 1.6.0
+- **Change your CV in your own words.** Under the CV, type what to add or change ("I also worked at ... as ... from 2020 to 2022, I did ..."). The AI works out where it goes, and you see the change before it is saved. The same for the letter, with a way to put the old letter back.
+- A job you forgot, typed where Qareer asks what you have for the advert, now becomes a job under Work experience, in date order, and is saved in My details. Qareer then offers to mention it in the letter.
+- On a form, what Qareer cannot fill is yellow and says why in a short line under it. The **Fill it** button no longer comes back again and again.
+- Forms that load again after one choice are filled again without asking.
+- Forms that ask for the type of document first: Qareer chooses "CV", puts the file in, and after you press the page's Upload button it does the same for the cover letter.
+- The AI no longer guesses "No" when your details do not say (for example a driver's licence). You choose.
+- A request written in Hausa is put on the CV in English.
+- A fault that could break a sentence after the words Borno or newborn is fixed.
+- Applied: what closes first comes first, with "Closes today" and "Closes tomorrow".
+- The same job under a short and a long company name is shown once.
+- The AI retry button on a form says "Try again".
+
 ## 1.5.0
 - No CV yet? Tap what you did at work and what you can do, for 20 kinds of work, in English or Hausa. You type much less, and you can change every line.
 - People whose certificate has no NYSC are not asked about it, and languages can be tapped.

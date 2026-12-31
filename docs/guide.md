@@ -3,8 +3,8 @@
 1. **Connect an AI.** Open **My details**, tap **Add your CV**, then **Connect my AI**. Google Gemini is free and the best one to start with. The app shows you each step. You can skip this and do it later.
 2. **Add your CV.** The AI fills in your school, work and skills from it. Your name, phone, email and address are read on your phone only. No CV? Answer a few short questions. For your work, skills and languages you can tap what is true instead of typing it. Then check each step.
 3. **Find a job.** Search or filter by state in **Jobs**. You can also share a job page or a form link from another app to Qareer.
-4. **Prepare your application.** Qareer writes a CV and a letter for that job from your own details. Read them and change anything that is not right.
-5. **Fill the form.** Qareer opens the employer's form and fills what it knows. Yellow boxes still need you.
+4. **Prepare your application.** Qareer writes a CV and a letter for that job from your own details. Read them and change anything that is not right. To add or change something in the CV, tap **Add or change something in my CV** and say it in your own words, for example "I also worked at ... as ... from 2020 to 2022". You see the change before it is saved.
+5. **Fill the form.** Qareer opens the employer's form and fills what it knows. Yellow boxes still need you, and a short line under each says why. If the form asks for the type of document before the file, Qareer chooses it and puts the file in; you press the page's own Upload button, and Qareer goes on to the next file.
 6. **Get help with an answer.** Tap a question, type a few words in English or Hausa, then press the orange button.
 7. **Check everything and press Submit yourself.** Qareer never presses it for you.
 
