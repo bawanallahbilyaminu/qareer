@@ -32,7 +32,7 @@ const Q = [['Years of relevant experience', 'text', 'number'], ["Do you have a v
   for (const p of only.length ? only : Object.keys(P)) {
     console.log(p); const job = jobs[p], r = R.people[p] = { job: job.title };
     r.out = await vm.runInContext(`(async (me, job, note, Q, who, model) => {
-      Store.d = Object.assign(Store.d || {}, { v: 1, lang: 'en', aiOk: true, ais: [who], me: me, apps: [], answers: {}, told: [] }); if (model) { Store.d.model = model; Store.d.models = [model]; }
+      Store.d = Object.assign(Store.d || {}, { v: 1, lang: 'en', aiOk: true, ais: [who], me: me, apps: [], answers: {}, told: [] }); if (model && who === 'anthropic') Store.d.claude = Object.assign(Store.d.claude || {}, { model: model }); else if (model) Store.d.models = [model];
       const o = {}, t = async (k, f) => { const t0 = Date.now(); try { o[k] = await f(); } catch (e) { o[k] = { err: (e.code || '') + ' ' + (e.detail || e.message) }; } o[k + '_s'] = Math.round((Date.now() - t0) / 1000); };
       await t('tailor', () => AI.tailor(job, me));
       const w = o.tailor && !o.tailor.err ? o.tailor : {}; o.cvText = Docs.cvText(me, w); const app = { id: 'a', job: job, w: w, letter: Array.isArray(w.letter) ? w.letter.join('\\n\\n') : w.letter || '' }; Store.d.apps = [app];
@@ -41,6 +41,7 @@ const Q = [['Years of relevant experience', 'text', 'number'], ["Do you have a v
       await t('answer', () => AI.answer(Q, job, Store.d.me, { job: job }));
       o.spent = AI.spent ? AI.spent() : null; return o; })`, win)(JSON.parse(JSON.stringify(P[p])), job, NOTE[p], Q, who, model || '');
     R.calls = log; fs.writeFileSync(out, JSON.stringify(R, null, 1));
+    if ((r.out.spent || 0) > +(process.env.MAXUSD || 4)) { console.log('stopped: the money limit for this run is reached'); break; }
   }
   const sum = {}; log.forEach(l => { const m = sum[l.model] = sum[l.model] || { calls: 0, in: 0, out: 0, bad: 0 }; m.calls++; if (l.status !== 200) m.bad++; m.in += l.usage.input_tokens || l.usage.promptTokenCount || 0; m.out += l.usage.output_tokens || (l.usage.candidatesTokenCount || 0) + (l.usage.thoughtsTokenCount || 0); });
   R.sum = sum; fs.writeFileSync(out, JSON.stringify(R, null, 1)); console.log(JSON.stringify(sum));
