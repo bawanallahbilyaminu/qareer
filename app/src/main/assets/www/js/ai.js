@@ -288,6 +288,8 @@
     });
     return out.indexOf(null) >= 0 ? '' : out.join('');
   }
+  // Is this written in Hausa? Three or more everyday Hausa words that English does not have.
+  function hausa(text) { var m = (' ' + String(text || '').toLowerCase() + ' ').match(/[^a-z\u0253\u0257\u0199\u01b4](ina|kan|mai|wajen|aiki|aikin|kuma|daga|zuwa|jama'a|masu|cikin|yana|tana|suna|nake|shekara|shekaru|wurin|domin|saboda|taimaka|taimakawa|koyar|koyarwa|sayar|gyara|tuki|kula)(?=[^a-z\u0253\u0257\u0199\u01b4])/g) || []; return m.length >= 2; }
   function honest(text, allowed) {
     var nums = {}; (String(allowed).replace(/"today":"[\d-]+"/, '').match(/\d+(?:[.,]\d+)*/g) || []).forEach(function (n) { nums[n.replace(/,/g, '')] = 1; });
     return plain(text).split(/(?<=[.!?])\s+/).filter(function (s) {
@@ -372,7 +374,7 @@
         + '- "about_me": it asks about their experience, training, skills or achievements. Use only facts in PERSON. Never invent an employer, project, number, tool or result.\n'
         + '- "knowledge": it tests what they know, how they would do something, or what they would do in a situation. Always answer it fully and correctly, with clear steps, at the level this job needs. It does not need facts from PERSON. Do not pretend that they already did it.\n'
         + '- "only_me": nobody but the person can know it, such as their internet and power at home, a link to their own work, their availability, other towns or areas where they could live or work, or their promise. Leave "answer" and "pick" empty, unless PERSON.they_told_us holds the answer: then use "about_me" and answer from their_words.\n'
-        + 'Rules:\n- A question with options: put the option number in "pick" and leave "answer" empty. Choose what the facts support, also when the words are different: a degree answers "Do you have a degree?", reports in Excel answer "Can you use Excel?".\n'
+        + 'Rules:\n- A question with options: put the option number in "pick" and leave "answer" empty. Choose what the facts support, also when the words are different: a degree answers "Do you have a degree?", reports in Excel answer "Can you use Excel?". When PERSON says nothing about it either way (a licence, a certificate, their own car or laptop), never guess Yes or No: leave "pick" empty and say in "missing" what they must choose.\n'
         + '- Years of experience: copy the time from "how_long" in PERSON; never work out dates yourself and never round up. "In this role" or "with a tool" counts only the jobs where they did that work, and jobs held at the same time are not added together. Begin the answer with the time, such as "1 year 10 months", then say in one sentence which job it is. Never give the total for a question about one role.\n'
         + '- Permission to work, right to work or sponsorship: PERSON.nationality decides it, this is not "only_me". A Nigerian who lives in Nigeria may take a job in Nigeria, or a job done from home in Nigeria, without sponsorship. For a job in another country leave it empty.\n'
         + '- Why this job, why you, strengths, about you: 2 to 4 honest sentences that join the closest facts in PERSON to what JOB needs.\n'
@@ -394,6 +396,8 @@
           // Some models write the words of the option instead of its number.
           if (!p.length && str(a.answer)) str(a.answer).split(/\s*[;\n]\s*/).forEach(function (w) { var k = Match.pickText(f.options.map(function (x, i) { return f.blank && f.blank[i] ? '' : x; }), [w]); if (k >= 0 && p.indexOf(k) < 0) p.push(k); });
           if (f.kind !== 'many' && f.kind !== 'multi') p = p.slice(0, 1);
+          // The AI chose and in the same breath said the fact is missing: that is a guess. A wrong "No" can cost the job, so the person chooses.
+          if (p.length && miss && f.kind !== 'many' && f.kind !== 'multi') return left;
           return p.length && (a.kind !== 'only_me' || /\bauthori[sz]|\bright to work\b|\bsponsor/i.test(f.label)) ? { id: f.id, pick: p, check: true, note: miss } : left;
         }
         var t = str(a.answer).replace(/\[(removed|email|phone|number|address|link)\]/g, function (m) { return '\u0000'; });
@@ -442,20 +446,25 @@
     // The person says in their own words what should be different: "I also worked at the Sharia court as IT support from 2020 to 2022".
     // Gives back what to change, cleaned on the phone. Nothing is saved here: the person sees it first.
     // cv: { headline, summary, work: {i: [bullets]}, skills } when a CV made for a job is on screen.
+    hausa: hausa,
     change: async function (note, me, cv, job) {
       var f = facts(me), n = scrub(note, me), ha = Store.d.lang === 'ha', W = O({ title: S, organisation: S, place: S, from: S, to: S, now: { type: 'boolean' }, what_they_did: S });
-      var r = await ask('PERSON:\n' + f + (cv ? '\n\nCV NOW:\n' + JSON.stringify(deep({ line_under_name: cv.headline || '', profile: cv.summary || me.about || '', bullets: (me.work || []).map(function (w, i) { return { i: i, bullets: cv.work && cv.work[i] && cv.work[i].length ? cv.work[i] : Docs.lines(w.tasks) }; }) }, me)) : '')
+      var PR = 'PERSON:\n' + f + (cv ? '\n\nCV NOW:\n' + JSON.stringify(deep({ line_under_name: cv.headline || '', profile: cv.summary || me.about || '', bullets: (me.work || []).map(function (w, i) { return { i: i, bullets: cv.work && cv.work[i] && cv.work[i].length ? cv.work[i] : Docs.lines(w.tasks) }; }) }, me)) : '')
         + (job ? '\n\nJOB (the CV is for this job):\n' + JSON.stringify(deep({ title: job.title, organisation: Match.firm(job.org) || undefined }, me)) : '')
         + '\n\nREQUEST (the person\'s own words; may be short, badly spelled, or in Hausa or Pidgin):\n' + JSON.stringify(n)
         + '\n\nThe person wants their details' + (cv ? ' or this CV' : '') + ' changed. Work out what REQUEST asks for and give only those changes; leave everything else empty. Use only what REQUEST and PERSON say. Never invent an employer, a date, a number, a tool or a result. Write in clear, simple English, also when REQUEST is not in English.\n'
-        + '- add_work: each job REQUEST tells about that is not in PERSON.work yet. title: the job title, with capital letters. organisation: the employer. place: the town, or "". from and to: like "2020" or "2020-03"; "" when REQUEST does not say. now: true only when they still work there. what_they_did: what REQUEST says they did there, one task on each line, each starting with a verb in the past tense; "" when REQUEST does not say what they did.\n'
+        + '- add_work: each job REQUEST tells about that is not in PERSON.work yet. title: the job title, with capital letters. organisation: the employer. place: the town, or "". from and to: like "2020" or "2020-03"; "" when REQUEST does not say. now: true only when they still work there. what_they_did: what REQUEST says they did there, one task on each line, each starting with a verb in the past tense, and keeping where or with what they did it (the ward, the theatre, the machine, the route); "" when REQUEST does not say what they did.\n'
         + '- change_work: for a job that is already in PERSON.work: its "i" and only the parts that change; leave the others "". what_they_did is then the full new list of tasks, one on each line. remove: true only when REQUEST says to take that job out.\n'
         + '- add_education: each certificate, school or course of study REQUEST tells about that is not in PERSON.education.\n'
         + '- add_skills, remove_skills, add_certificates, add_languages: short names, only what REQUEST says.\n'
         + (cv ? '- profile: the Profile of the CV as it should now read, when REQUEST asks to change it; else "". 2 or 3 sentences, no name.\n- line_under_name: likewise, under 8 words; else "".\n- bullets: only for a job whose bullet points must read differently in this CV: its "i" and all its bullet points as they should now be. For a job in add_work use i -1 for the first and -2 for the second. Leave out jobs that do not change.\n' : '- profile, line_under_name: "". bullets: empty.\n')
-        + '- cannot: when REQUEST asks for something that is none of these (their name, phone, email, address, a photo, colours, the layout), one short sentence' + (ha ? ' in Hausa' + HOOK : '') + ' that says it is changed in My details, or that it cannot be changed here. Else "".',
-        O({ add_work: { type: 'array', items: W }, change_work: { type: 'array', items: O({ i: { type: 'integer' }, title: S, organisation: S, place: S, from: S, to: S, what_they_did: S, remove: { type: 'boolean' } }) }, add_education: { type: 'array', items: O({ qualification: S, course: S, school: S, grade: S, from: S, to: S }) },
-          add_skills: L, remove_skills: L, add_certificates: L, add_languages: L, profile: S, line_under_name: S, bullets: { type: 'array', items: O({ i: { type: 'integer' }, bullets: L }) }, cannot: S }), 'write');
+        + '- cannot: when REQUEST asks for something that is none of these (their name, phone, email, address, a photo, colours, the layout), one short sentence' + (ha ? ' in Hausa' + HOOK : '') + ' that says it is changed in My details, or that it cannot be changed here. Else "".';
+      var SC = O({ add_work: { type: 'array', items: W }, change_work: { type: 'array', items: O({ i: { type: 'integer' }, title: S, organisation: S, place: S, from: S, to: S, what_they_did: S, remove: { type: 'boolean' } }) }, add_education: { type: 'array', items: O({ qualification: S, course: S, school: S, grade: S, from: S, to: S }) },
+          add_skills: L, remove_skills: L, add_certificates: L, add_languages: L, profile: S, line_under_name: S, bullets: { type: 'array', items: O({ i: { type: 'integer' }, bullets: L }) }, cannot: S });
+      var r = await ask(PR, SC, 'write');
+      // A CV here is in English. Small models sometimes hand a Hausa request back in Hausa: ask once more.
+      var said = (Array.isArray(r.add_work) ? r.add_work : []).concat(Array.isArray(r.change_work) ? r.change_work : []).map(function (w) { return str(w.title) + ' ' + str(w.what_they_did); }).join(' ') + ' ' + str(r.profile) + ' ' + str(r.line_under_name);
+      if (hausa(said)) r = await ask(PR + '\n\nYour last answer had Hausa words in it: ' + JSON.stringify(said.slice(0, 200)) + '. Every job title, task and sentence must be in English. Translate them (for example "mai sa kai" is "Volunteer"). Names of employers and places stay as they are.', SC, 'write');
       var own = f + ' ' + note + ' ' + (cv ? JSON.stringify(cv) : ''), low = (' ' + note + ' ').toLowerCase();
       // A date is kept only when the person wrote that year.
       function when(v) { var m = str(v).match(/^((?:19|20)\d\d)(?:-(0[1-9]|1[0-2]))?/); return m && low.indexOf(m[1]) >= 0 ? m[1] + (m[2] ? '-' + m[2] : '') : ''; }

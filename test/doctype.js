@@ -40,7 +40,7 @@ const RADIO = head + `<fieldset><legend>What are you uploading? *</legend><label
   check('after they press Upload, the letter goes in as Cover Letter', b.k === 'Cover Letter' && b.f === 'le.pdf' && b.l.join() === 'Curriculum Vitae: cv.pdf', b);
   await S.until(() => /My cover letter is in the box/.test(S.bar.sub || ''), 'bar for the letter', 8000).catch(() => {}); check('the bar says so, with nothing more to come', /My cover letter is in the box, as "Cover Letter"/.test(S.bar.sub) && !/Then Qareer/.test(S.bar.sub), S.bar);
   await J(() => up.click()); await S.sleep(5000); b = await box();
-  check('both are listed and no third file is put in', b.l.length === 2 && b.l[1] === 'Cover Letter: le.pdf' && !b.f && !b.k, b); check('the form is not offered again', S.bar.button !== 'Fill it' && (await J(() => n.value)) === 'Amina Sani', S.bar);
+  check('the emptied type menu is not counted as a question left for them', /2 of 2 answers filled/.test(S.bar.title), S.bar); check('both are listed and no third file is put in', b.l.length === 2 && b.l[1] === 'Cover Letter: le.pdf' && !b.f && !b.k, b); check('the form is not offered again', S.bar.button !== 'Fill it' && (await J(() => n.value)) === 'Amina Sani', S.bar);
   await close();
   // ---------- the page loads again ----------
   await open(1); await first('b'); await S.until(async () => (await J(() => !!document.getElementById('u') && document.getElementById('u').files.length)) === 1, 'cv after the page loaded again', 20000); b = await box();

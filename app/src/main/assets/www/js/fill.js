@@ -623,7 +623,7 @@
     },
     // The page took the file we put in (its box is empty again): the next document can go in.
     docWait: function () { return fields.some(function (f) { return f.kind === 'file' && f.docOf != null && f.done && f.el.isConnected && !(f.el.files && f.el.files.length); }); },
-    docNext: function (id) { var f = byId[id]; if (f) { f.done = 0; f.mark = ''; paint(f); } },
+    docNext: function (id) { var f = byId[id], s = f && byId[f.docOf]; if (f) { f.done = 0; f.mark = ''; paint(f); } if (s && !read(s)) { s.mark = ''; paint(s); } }, // the page emptied its own choice: that is not a question left for the person
     has: function (text) { return !!text && (document.body.innerText || '').toLowerCase().indexOf(String(text).toLowerCase()) >= 0; },
     state: function () { return state; },
     // Numbers for the bar at the top. "fresh" = visible questions that appeared after the last fill (a new page of the form).
