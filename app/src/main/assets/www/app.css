@@ -121,6 +121,7 @@ textarea.in{min-height:120px;line-height:1.45}
 .swap{min-height:44px;margin-top:4px;padding:0;color:#fff;background:none;border:0;font-weight:600;font-size:15px;text-decoration:underline}
 .states{max-height:60vh;overflow-y:auto;margin-top:10px}
 .good{color:#1B6B3A;font-weight:600}
+.soon{color:#9A4B00;font-weight:700}
 .saved{padding:14px 0 4px;border-bottom:1px solid var(--line)}
 
 .acts{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:4px}

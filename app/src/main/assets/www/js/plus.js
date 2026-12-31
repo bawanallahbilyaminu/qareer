@@ -21,10 +21,15 @@ window.Plus = function (u) {
       + btn(t('save'), function () { var d = el('wd').value, c = el('wt').value; app.status = 'talk'; delete app.chased; if (d) app.when = d + (c ? 'T' + c : ''); else delete app.when; Store.save(); u.closeSheet(); u.draw(true); offer('al_talk'); }) + btn(t('wh_later'), function () { setStatus(app, 'talk'); u.closeSheet(); u.draw(true); }, 'plain') + '</div>');
   }
   var ORDER = ['talk', 'late', 'ready', 'wait', 'offer', 'no'];
+  // How long a job that is not sent yet stays open, in the words a person would use.
+  function left(j) { return After.days(j.closes); }
+  function ends(j) { var n = left(j); return n < 0 ? t('ap_closed', u.nice(j.closes)) : n === 0 ? t('ap_today') : n === 1 ? t('ap_tomorrow') : n <= 7 ? t('days_left', n) : t('closes', u.nice(j.closes)); }
+  // Among those not sent yet: what closes first comes first, and what has closed goes last.
+  function rank(a) { var s = After.stage(a), n = s === 'ready' && a.job.closes ? left(a.job) : null; return ORDER.indexOf(s) * 1000 + (s !== 'ready' ? 0 : n === null ? 500 : n < 0 ? 900 : Math.min(n, 400)); }
   function appCard(app) {
     var j = app.job, s = After.stage(app), past = After.past(app), line = s === 'ready' ? t('ap_ready') : s === 'talk' ? (app.when ? t(past ? 'st_had' : 'st_talk', when(app)) : t('st_talk0')) : s === 'offer' ? t('st_offer') : s === 'no' ? t('st_no') : t('ap_sent', u.nice(app.sent));
     function link(k, fn) { return '<button class="link"' + on(fn) + '>' + h(t(k)) + '</button>'; }
-    var o = '<div class="card"><div class="t">' + h(j.title) + '</div><div class="o">' + h([j.org, j.where].filter(Boolean).join(', ')) + '</div><div class="f"><b' + (s === 'offer' ? ' class="good"' : '') + '>' + h(line) + '</b><span>' + h(s === 'ready' && j.closes ? t('closes', u.nice(j.closes)) : j.sample ? t('practice') : '') + '</span></div>';
+    var o = '<div class="card"><div class="t">' + h(j.title) + '</div><div class="o">' + h([j.org, j.where].filter(Boolean).join(', ')) + '</div><div class="f"><b' + (s === 'offer' ? ' class="good"' : '') + '>' + h(line) + '</b><span' + (s === 'ready' && j.closes && left(j) >= 0 && left(j) <= 3 ? ' class="soon"' : '') + '>' + h(s === 'ready' && j.closes ? ends(j) : j.sample ? t('practice') : '') + '</span></div>';
     if (s === 'late') o += '<p class="small" style="margin-top:8px">' + h(t('late', -After.days(app.sent))) + '</p>' + btn(t('fo_btn'), function () { u.go('follow', { id: app.id }); }, 'second');
     if (s === 'talk') o += btn(t('pr_btn'), function () { u.go('practise', { id: app.id }); }, past ? 'plain' : 'second') + (past && !app.chased ? btn(t('fo_thanks'), function () { u.go('follow', { id: app.id }); }, 'second') : '');
     return o + '<div class="acts">' + link('ap_open', function () { u.go('ready', { id: app.id }); }) + (s === 'ready' ? link('ap_mark', function () { u.sent(app); u.draw(true); }) : j.sample ? '' : link('nw_btn', function () { news(app); }))
@@ -70,7 +75,7 @@ window.Plus = function (u) {
   function noAi(k, job) { return '<div class="soft"><div>' + h(t(k)) + '</div>' + btn(t('ai_title'), function () { u.go('ai', {}); }, 'second') + '</div>'; }
   var S = {
     applied: function () {
-      var l = D().apps.slice().sort(function (a, b) { return ORDER.indexOf(After.stage(a)) - ORDER.indexOf(After.stage(b)); }), was = '', groups = {};
+      var l = D().apps.slice().sort(function (a, b) { return rank(a) - rank(b); }), was = '', groups = {};
       l.forEach(function (a) { groups[After.stage(a)] = 1; });
       return '<div class="screen"><div class="top"><h1>' + h(t('ap_title')) + '</h1></div><div class="body">' + (l.length ? l.map(function (a) { var s = After.stage(a), o = s !== was && Object.keys(groups).length > 1 ? '<h2 class="part">' + h(t('gr_' + s)) + '</h2>' : ''; was = s; return o + appCard(a); }).join('') : '<p class="grey" style="padding:16px 4px">' + h(t('ap_none')) + '</p>') + '</div>' + u.nav('applied') + '</div>';
     },

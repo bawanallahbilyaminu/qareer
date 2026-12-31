@@ -248,6 +248,7 @@ e_day: ['Your free AI has done all it can for today. It starts again at {x}.', '
   doc_press: ['{x} is in the box, as "{y}". If the page has an Upload or Add button beside it, press it.', '{x} tana cikin akwatin, a matsayin "{y}". Idan shafin yana da maɓallin Upload ko Add a kusa da shi, ka danna.'],
   doc_press_more: ['{x} is in the box, as "{y}". Press the page\'s Upload or Add button. Then Qareer puts in your cover letter.', '{x} tana cikin akwatin, a matsayin "{y}". Danna maɓallin Upload ko Add na shafin. Sannan Qareer zai saka wasiƙarka.'],
   doc_self: ['Choose the type of document here and attach your file yourself. Your files are in the list that opens.', 'Zaɓi irin takardar a nan, ka saka fayil ɗinka da kanka. Fayilolinka suna cikin jerin da zai buɗe.'],
+  ap_closed: ['Closed {x}', 'An rufe {x}'], ap_today: ['Closes today', 'Za a rufe yau'], ap_tomorrow: ['Closes tomorrow', 'Za a rufe gobe'],
   r_you: ['Please fill this one yourself.', 'Don Allah ka cike wannan da kanka.'],
   r_only: ['Only you may answer this one.', 'Kai kaɗai za ka iya amsa wannan.'],
   r_box: ['This box did not take the answer. Please type it yourself.', 'Akwatin nan bai karɓi amsar ba. Don Allah ka rubuta da kanka.'],
